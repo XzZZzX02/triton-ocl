@@ -7,6 +7,7 @@ add_triton_library(LinalgToAffineLoopsSYCL
   GroupReduction.cpp
   RegisterAccumulator.cpp
   MatmulRegisterTiling.cpp
+  MatmulMicrotile.cpp
   TwoColumnLaunchGuard.cpp
   OrderedReductionUnroll.cpp
   AccumulatorInitForwarding.cpp

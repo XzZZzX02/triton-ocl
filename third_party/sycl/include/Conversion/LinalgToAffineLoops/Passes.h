@@ -22,6 +22,7 @@ std::unique_ptr<OperationPass<ModuleOp>> createGroupReductionPass();
 std::unique_ptr<OperationPass<ModuleOp>> createRegisterAccumulatorPass();
 std::unique_ptr<OperationPass<ModuleOp>>
 createMatmulRegisterTilingPass(bool twoColumnFallback = false);
+std::unique_ptr<OperationPass<ModuleOp>> createMatmulMicrotilePass();
 std::unique_ptr<OperationPass<ModuleOp>> createTwoColumnLaunchGuardPass();
 std::unique_ptr<OperationPass<ModuleOp>> createOrderedReductionUnrollPass(unsigned factor);
 std::unique_ptr<OperationPass<ModuleOp>> createAccumulatorInitForwardingPass();
