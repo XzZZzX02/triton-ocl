@@ -3,6 +3,7 @@ add_triton_library(LinalgToAffineLoopsSYCL
   LinalgToAffineLoops.cpp
   LocalMemoryReuse.cpp
   FPContractGuard.cpp
+  ExactHalfWidening.cpp
   ElementwiseFusion.cpp
   GroupReduction.cpp
   RegisterAccumulator.cpp

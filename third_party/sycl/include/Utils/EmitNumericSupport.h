@@ -1,5 +1,22 @@
 // Portable numeric storage and exact predicate helpers emitted into each TU.
 // Keep this source self-contained: kernels and standalone launchers share it.
+static constexpr const char *tritonSYCLExactHalfWidening = R"SYCLNUM(
+inline float triton_sycl_exact_half_widen(uint16_t bits) {
+  const uint32_t sign = uint32_t(bits & 0x8000u) << 16;
+  const uint32_t magnitude = bits & 0x7fffu;
+  // For exponent zero, construct 0.5 + fraction * 2^-24. The subtraction
+  // is exact, and even the smallest nonzero result is normal in binary32.
+  // Install the sign afterward, including for negative zero.
+  const float subnormal = sycl::bit_cast<float>(0x3f000000u | magnitude) - 0.5f;
+  const uint32_t subnormalBits = sycl::bit_cast<uint32_t>(subnormal) & 0x7fffffffu;
+  const uint32_t normal = (magnitude << 13) + 0x38000000u;
+  const uint32_t special = magnitude == 0x7c00u ? 0x7f800000u : 0x7fc00000u;
+  const uint32_t widened =
+      magnitude < 0x400u ? subnormalBits : magnitude < 0x7c00u ? normal : special;
+  return sycl::bit_cast<float>(sign | widened);
+}
+)SYCLNUM";
+
 static constexpr const char *tritonSYCLNumericSupport = R"SYCLNUM(
 #include <type_traits>
 

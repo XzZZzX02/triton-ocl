@@ -8,6 +8,7 @@
 
 #include "Utils/EmitUtils.h"
 #include "Utils/EmitNumericSupport.h"
+#include "Utils/HalfWidening.h"
 #include "llvm/Support/CommandLine.h"
 #include <functional>
 #include <optional>
@@ -71,6 +72,18 @@ static std::string unsignedType(Type type) {
 
 template <typename AssignOpType>
 void ModuleEmitter::emitAssign(AssignOpType op) {
+  if (state.target == EmitTarget::SYCL) {
+    if (auto ext = dyn_cast<arith::ExtFOp>(op.getOperation());
+        ext && mlir::triton::sycl::useExactHalfWidening(ext)) {
+      indent();
+      emitValue(ext.getResult());
+      os << " = triton_sycl_exact_half_widen(";
+      emitValue(ext.getIn());
+      os << ".bits);";
+      emitInfoAndNewLine(ext);
+      return;
+    }
+  }
   unsigned rank = emitNestedLoopHeader(op.getResult());
   indent();
   emitValue(op.getResult(), rank);
@@ -1882,6 +1895,11 @@ void ModuleEmitter::emitModule(ModuleOp module) {
 
 )XXX";
     os << tritonSYCLNumericSupport;
+    if (module.walk([&](arith::ExtFOp op) {
+          return mlir::triton::sycl::useExactHalfWidening(op)
+                     ? WalkResult::interrupt() : WalkResult::advance();
+        }).wasInterrupted())
+      os << tritonSYCLExactHalfWidening;
     bool needsSingleLaneHalfCopy = false;
     module.walk([&](Operation *op) {
       needsSingleLaneHalfCopy |= op->hasAttr("sycl.single_lane_half_bits");

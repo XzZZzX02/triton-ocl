@@ -69,6 +69,13 @@ optimization is dedicated scalar/vector register tiling.
   initializer forwarding and real LDS reuse. See the [pass evidence](
   sycl-validation/matmul-microtile/README.md) for the measured scope and
   the unchanged fallbacks.
+- Exact half widening is an opt-in MEMIR pass for copy-only kernels that
+  read a cooperatively staged f16 allocation and write f32 through a
+  distributed terminal phase. Two dfcs nodes give a 1.80% pooled median
+  reduction over 80 active timed launches. Earlier broad gates regressed
+  in serial copies and interacted with ordered unroll. The narrowed pass
+  leaves all 24 dot controls byte-identical. See the [paired evidence](
+  sycl-validation/exact-half-widening/README.md).
 
 ## Next Work
 

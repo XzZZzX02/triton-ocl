@@ -49,6 +49,7 @@ class SYCLOptions:
     cooperative_load_staging: bool = False
     terminal_store_distribution: bool = False
     half_store_distribution: bool = False
+    exact_half_widening: bool = False
 
     def __post_init__(self):
         if type(self.reduction_unroll) is not int or self.reduction_unroll not in (1, 2, 4, 8):
@@ -174,6 +175,8 @@ class SYCLBackend(BaseBackend):
                 passes.common.add_cse(pm)
         sycl.passes.memir.fp_contract_guard(pm)
         sycl.passes.memir.serial_half_copy_guard(pm)
+        if opt.exact_half_widening:
+            sycl.passes.memir.exact_half_widening(pm)
         pm.run(mod)
         return mod
 
