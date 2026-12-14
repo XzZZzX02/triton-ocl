@@ -1236,6 +1236,49 @@ void ModuleEmitter::emitMemCpy(memref::CopyOp op) {
           emitRowCopy(op.getTarget(), op.getSource(),
                       sourceCast.getMixedSizes()[0],
                       sourceCast.getMixedSizes()[1]);
+        else {
+          // One-shot bufferization can copy a shared accumulator initializer
+          // into a fresh local buffer. Neither operand is a reinterpret cast.
+          // Each work-item owns distinct elements of this top-level copy.
+          auto source = op.getSource().getDefiningOp<memref::AllocOp>();
+          auto target = op.getTarget().getDefiningOp<memref::AllocOp>();
+          if (!source || !target || source == target ||
+              !isa<func::FuncOp>(op->getParentOp()) ||
+              source->getParentOp() != op->getParentOp() ||
+              target->getParentOp() != op->getParentOp() ||
+              source.getType() != targetMemref ||
+              !targetMemref.hasStaticShape() ||
+              !targetMemref.getLayout().isIdentity() ||
+              targetMemref.getMemorySpace()) {
+            emitError(op, "unsupported SYCL copy between two-dimensional buffers");
+            return;
+          }
+          const int64_t rows = targetMemref.getDimSize(0);
+          const int64_t cols = targetMemref.getDimSize(1);
+          if (!rows || !cols)
+            return;
+          if (rows > INT64_MAX / cols) {
+            emitError(op, "SYCL local copy exceeds the index range");
+            return;
+          }
+          if (targetMemref.getElementTypeBitWidth() < 32)
+            indent() << "#pragma clang loop vectorize(disable) interleave(disable)\n";
+          indent() << "for (int64_t copy_linear = item.get_local_linear_id(); "
+                      "copy_linear < "
+                   << rows * cols
+                   << "; copy_linear += item.get_local_range().size()) {\n";
+          addIndent();
+          const std::string width = std::to_string(cols);
+          const std::string indices[] = {"copy_linear / " + width,
+                                         "copy_linear % " + width};
+          indent();
+          emitIndexedMemRef(op.getTarget(), indices);
+          os << " = ";
+          emitIndexedMemRef(op.getSource(), indices);
+          os << ";\n";
+          reduceIndent();
+          indent() << "}\n";
+        }
       }
     }
     emitInfoAndNewLine(op);
