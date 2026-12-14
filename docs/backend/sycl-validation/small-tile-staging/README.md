@@ -161,6 +161,21 @@ All 51 updated IR contracts and 1,579 old regressions passed. The
 the residual runs, the guarded build and the replay hashes. See
 [audit_residual.json](audit_residual.json) for per-configuration results.
 
+## Checking the equal-source timing outlier
+
+Jobs 23791806 and 23791807 reran the 8×32×8 TT control on the same
+two nodes. Each job measured both initial orders, with 12 rounds of 256
+events per variant and order. With reuse enabled the four staging
+comparisons changed by +0.49%, 0.00%, −3.96% and 0.00%. The large,
+opposite changes from the first run did not recur.
+
+On `login10`, [equal_isa.py](equal_isa.py) lowered each kernel's
+device LLVM dump with `llc -mcpu=gfx906` and compared hashes of the
+3,368-byte object code sections. With reuse fixed, both staging choices
+produced identical instruction bytes across both nodes. Changing reuse
+changed the hash. This is evidence about offline lowering of the captured
+LLVM. The source of the timing fluctuations is unresolved.
+
 ## Reproduction
 
 The [archive](dfcs-evidence.tar.gz) contains text artifacts only. The
@@ -184,7 +199,15 @@ cmp audit.json "$harness/audit.json"
 tar -xzf "$harness/residual-evidence.tar.gz"
 python3 "$harness/audit_residual.py" dfcs residual-results > audit_residual.json
 cmp audit_residual.json "$harness/audit_residual.json"
+tar -xzf "$harness/equal-evidence.tar.gz"
+python3 "$harness/audit_equal.py" equal
 ```
+
+To reproduce the ISA checks, run
+`"$base/bin/python-triton" "$harness/equal_isa.py" 23791806 23791807`
+inside the extracted `equal` directory on the login host with the project
+environment loaded. The [archive](equal-evidence.tar.gz) includes the
+original LLVM and timing events.
 
 On dfcs `login10`, use the project environment with a rebuilt libtriton
 and SYCL translator. Set `repo` to the checkout and `run` to a new absolute
