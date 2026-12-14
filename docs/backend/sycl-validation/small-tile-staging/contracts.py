@@ -91,6 +91,18 @@ def main():
     check('wrong-peer', fixture().replace('%rhs[%h,%j]', '%rhs[%i,%j]'), False)
     check('copy-only', source(m=8, n=16).replace('16x32xf32', '8x16xf32'), False)
     text = fixture()
+    later = """
+      %late = memref.alloc() : memref<16x32xf32>
+      affine.for %t = 0 to 16 {
+        memref.store %other,%late[%t,%zero] : memref<16x32xf32>
+      }
+      return"""
+    check('disjoint-peer-slot', text.replace('      return', later), False)
+    check('different-slot-type', text.replace('      return', later.replace('16x32xf32', '16x33xf32')), True)
+    check('overlap-at-last-phase', text.replace('      return', later.replace(
+        'memref.store %other', '%u = memref.load %rhs[%t,%zero] : memref<16x32xf32>\nmemref.store %u')), True)
+    check('disjoint-before-stage', text.replace('      affine.for %r', later.replace(
+        '16x32xf32', '8x16xf32').replace('to 16', 'to 8').replace('return', 'affine.for %r')), False)
     for name, old, new in (
         ('extra-reader', '%p = arith.mulf', '%unused = memref.load %out[%i,%h] : memref<8x16xf32>\n%p = arith.mulf'),
         ('private', '%out = memref.alloc()', '%out = memref.alloc() {sycl.thread_private}'),

@@ -7,6 +7,7 @@
 #include "mlir/Dialect/SCF/IR/SCF.h"
 #include "mlir/IR/BuiltinOps.h"
 #include "mlir/Interfaces/SideEffectInterfaces.h"
+#include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/STLExtras.h"
 
@@ -74,6 +75,45 @@ static bool isGroupUniform(Value value, func::FuncOp function,
 // for general cooperative staging. Saturate before multiplying large extents.
 constexpr int64_t waveSize = 64;
 constexpr int64_t fullTile = 4 * waveSize;
+
+// LocalMemoryReuse can share equal-typed allocations in disjoint phases.
+// Even a single dot can have a later residual read in a recycled slot.
+// Staging can erase the reuse speedup. Keep the original schedule whenever
+// two intervals are disjoint, independently of the reuse option. For each
+// type the latest first use must not follow the earliest last use.
+static bool mayReuseLocalMemory(func::FuncOp function) {
+  struct Interval {
+    Operation *first = nullptr;
+    Operation *last = nullptr;
+  };
+  DenseMap<Type, Interval> overlap;
+  for (auto alloc : function.getOps<memref::AllocOp>()) {
+    if (!alloc.getType().hasStaticShape())
+      continue;
+    Interval live;
+    for (Operation *user : alloc.getResult().getUsers()) {
+      if (isa<memref::DeallocOp>(user))
+        continue;
+      auto *phase = alloc->getBlock()->findAncestorOpInBlock(*user);
+      if (!phase)
+        return true;
+      if (!live.first || phase->isBeforeInBlock(live.first))
+        live.first = phase;
+      if (!live.last || live.last->isBeforeInBlock(phase))
+        live.last = phase;
+    }
+    if (!live.first)
+      continue;
+    auto &common = overlap[alloc.getType()];
+    if (!common.first || common.first->isBeforeInBlock(live.first))
+      common.first = live.first;
+    if (!common.last || live.last->isBeforeInBlock(common.last))
+      common.last = live.last;
+    if (common.last->isBeforeInBlock(common.first))
+      return true;
+  }
+  return false;
+}
 
 static int64_t tileSize(Value buffer) {
   auto alloc = buffer.getDefiningOp<memref::AllocOp>();
@@ -453,7 +493,8 @@ struct SmallTileStagingPass
         dot = loop;
         ++reductions;
       });
-      if (reductions != 1 || !dot)
+      if (reductions != 1 || !dot || !function.getBody().hasOneBlock() ||
+          mayReuseLocalMemory(function))
         continue;
       if (Value operand = smallOperand(dot))
         for (auto root : function.getOps<affine::AffineForOp>())

@@ -95,7 +95,10 @@ optimization is dedicated scalar/vector register tiling.
   current frontend relies on initializer forwarding to supply the seed.
   The [measurements](sycl-validation/small-tile-staging/README.md) include
   the earlier reversals, 84 conditional comparisons and an unreproduced
-  host allocator failure on a fallback.
+  host allocator failure on a fallback. A follow-up residual test identified
+  an interaction with real LDS reuse. Staging now skips equal-typed local
+  buffers with disjoint lifetimes. The guard preserves all 522 earlier
+  variants and the original reuse decisions on the additional workloads.
 
 ## Next Work
 

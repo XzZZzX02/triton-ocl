@@ -36,7 +36,7 @@ measure() {
 }
 for exe in "$suite"/*/run; do
   name=$(basename "$(dirname "$exe")")
-  if [[ $suite == interactions || $suite == mixed || $suite == cross || $suite == confirm ]]; then
+  if [[ $suite == interactions || $suite == mixed || $suite == cross || $suite == confirm || $suite == residual ]]; then
     measure 3 64 1 1 6 80 tail finite
     measure 96 64 1 1 6 80 full finite
     measure 96 128 1 1 6 80 full finite

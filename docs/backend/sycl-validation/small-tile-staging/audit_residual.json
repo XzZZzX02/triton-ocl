@@ -1,0 +1,920 @@
+{
+  "replay": {
+    "matched_hashes": 1314,
+    "variants": 522,
+    "contracts": 51,
+    "regressions": 1579
+  },
+  "before": {
+    "jobs": {
+      "23791743": {
+        "suite": "residual",
+        "node": "f05r1n11",
+        "flip": 0,
+        "counts": {
+          "files": 32,
+          "events": 46080,
+          "comparisons": 24027296
+        },
+        "timing": {},
+        "interactions": {
+          "8x32x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9959457762299894,
+            "existing_with": 0.9924527227158806,
+            "small_without": 0.7181872548496924,
+            "small_with": 0.7135328248712471
+          },
+          "8x32x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9692417640485025,
+            "existing_with": 0.9849624060150376,
+            "small_without": 0.7066528216951486,
+            "small_with": 0.7212031417929334
+          },
+          "8x32x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0227922077922078,
+            "existing_with": 1.0427350427350428,
+            "small_without": 0.6752439743253864,
+            "small_with": 0.6888888888888889
+          },
+          "8x32x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0,
+            "existing_with": 1.000025406504065,
+            "small_without": 0.7321428571428571,
+            "small_with": 0.7313596022241231
+          },
+          "8x32x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.000017361111111,
+            "existing_with": 1.0040126008064516,
+            "small_without": 0.6897656729588705,
+            "small_with": 0.6914630550900016
+          },
+          "8x32x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.001470861361674,
+            "existing_with": 1.0042105820666278,
+            "small_without": 0.6831512857791131,
+            "small_with": 0.6869290028063091
+          },
+          "32x8x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0,
+            "existing_with": 0.9849054454317612,
+            "small_without": 0.7834996209726308,
+            "small_with": 0.7705802968960864
+          },
+          "32x8x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.995887706043956,
+            "existing_with": 1.015325895478567,
+            "small_without": 0.7190061319895574,
+            "small_with": 0.7306716160220994
+          },
+          "32x8x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0043817025557091,
+            "existing_with": 1.0122026236505042,
+            "small_without": 0.7161587226252628,
+            "small_with": 0.7209302325581395
+          },
+          "32x8x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0087195508969122,
+            "existing_with": 1.0482060483870967,
+            "small_without": 0.7259451924384605,
+            "small_with": 0.754352738238439
+          },
+          "32x8x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0000085382513662,
+            "existing_with": 1.015267175572519,
+            "small_without": 0.7219194739686543,
+            "small_with": 0.7336088436822638
+          },
+          "32x8x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9985955056179776,
+            "existing_with": 1.0460084033613446,
+            "small_without": 0.6742209631728046,
+            "small_with": 0.7062043650001995
+          },
+          "8x128x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9841583537235711,
+            "existing_with": 0.9951923076923077,
+            "small_without": 0.8257418909592822,
+            "small_with": 0.8330076353802306
+          },
+          "8x128x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9892086330935251,
+            "existing_with": 1.0,
+            "small_without": 0.8103750640040963,
+            "small_with": 0.8221409749670618
+          },
+          "8x128x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9967791945228479,
+            "existing_with": 1.002906976744186,
+            "small_without": 0.7352583603037226,
+            "small_with": 0.7411393339732704
+          },
+          "8x128x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9601793248945147,
+            "existing_with": 1.0013123359580054,
+            "small_without": 0.7995815899581591,
+            "small_with": 0.8336972343522562
+          },
+          "8x128x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9767890814402442,
+            "existing_with": 1.0,
+            "small_without": 0.7748801362190259,
+            "small_with": 0.7913385826771654
+          },
+          "8x128x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0000074404761905,
+            "existing_with": 1.0063493963103927,
+            "small_without": 0.7464114832535885,
+            "small_with": 0.7482171067479124
+          },
+          "128x8x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9980861314003224,
+            "existing_with": 0.9929614760986303,
+            "small_without": 0.816345694039381,
+            "small_with": 0.8137058657226984
+          },
+          "128x8x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9972597297246637,
+            "existing_with": 1.0091650227181432,
+            "small_without": 0.8018204424827419,
+            "small_with": 0.8120923849569175
+          },
+          "128x8x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0045571945019183,
+            "existing_with": 1.0000179655779526,
+            "small_without": 0.7899371966885527,
+            "small_with": 0.7868402387909987
+          },
+          "128x8x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0087024456521738,
+            "existing_with": 1.0102828443034628,
+            "small_without": 0.8441558441558441,
+            "small_with": 0.8448275862068966
+          },
+          "128x8x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0078201443248531,
+            "existing_with": 1.0452261306532664,
+            "small_without": 0.7757108322781168,
+            "small_with": 0.8054474708171206
+          },
+          "128x8x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.00449440471862,
+            "existing_with": 1.0,
+            "small_without": 0.7730376116026341,
+            "small_with": 0.7707853593503817
+          }
+        }
+      },
+      "23791744": {
+        "suite": "residual",
+        "node": "f12r3n09",
+        "flip": 1,
+        "counts": {
+          "files": 32,
+          "events": 46080,
+          "comparisons": 24027296
+        },
+        "timing": {},
+        "interactions": {
+          "8x32x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9944599831147791,
+            "existing_with": 1.0314453028886374,
+            "small_without": 0.7016798745207167,
+            "small_with": 0.7285108427879466
+          },
+          "8x32x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9944483240223464,
+            "existing_with": 0.9980741279069767,
+            "small_without": 0.7125013020381237,
+            "small_with": 0.7134756504336224
+          },
+          "8x32x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0029751880543394,
+            "existing_with": 1.0000529661016948,
+            "small_without": 0.6982433431952663,
+            "small_with": 0.6982618343195266
+          },
+          "8x32x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0,
+            "existing_with": 1.0000514412003794,
+            "small_without": 0.7305115826503499,
+            "small_with": 0.7305439642775748
+          },
+          "8x32x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.002800162101689,
+            "existing_with": 1.0040902422633096,
+            "small_without": 0.693814073651646,
+            "small_with": 0.694920641053723
+          },
+          "8x32x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0000366572067423,
+            "existing_with": 1.0,
+            "small_without": 0.6891468868249053,
+            "small_with": 0.689687684573687
+          },
+          "32x8x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0119945363847358,
+            "existing_with": 0.9656257294990952,
+            "small_without": 0.7797474008017701,
+            "small_with": 0.743772220823498
+          },
+          "32x8x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.99306418923502,
+            "existing_with": 0.9961298074236233,
+            "small_without": 0.7164414474112619,
+            "small_with": 0.718673308878298
+          },
+          "32x8x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0059253595429651,
+            "existing_with": 1.0000267094017095,
+            "small_without": 0.6913976986890941,
+            "small_with": 0.6893612814485193
+          },
+          "32x8x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0,
+            "existing_with": 1.0486077546237489,
+            "small_without": 0.720106270861687,
+            "small_with": 0.7572117558150632
+          },
+          "32x8x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9944047482780483,
+            "existing_with": 0.9999627991567758,
+            "small_without": 0.7010991148047422,
+            "small_with": 0.7039044701612622
+          },
+          "32x8x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0000363372093024,
+            "existing_with": 0.9958766629496123,
+            "small_without": 0.7070041345478371,
+            "small_with": 0.7017726608187134
+          },
+          "8x128x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9882355824612142,
+            "existing_with": 0.9952494502321712,
+            "small_without": 0.8264437562644826,
+            "small_with": 0.8326838561567579
+          },
+          "8x128x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9829170668369505,
+            "existing_with": 0.9955655113055699,
+            "small_without": 0.8096984508483747,
+            "small_with": 0.818185950319311
+          },
+          "8x128x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9813964283098275,
+            "existing_with": 0.9940848214285715,
+            "small_without": 0.7406377406966097,
+            "small_with": 0.7522256691207252
+          },
+          "8x128x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0052520594937944,
+            "existing_with": 0.9894066430745705,
+            "small_without": 0.7911844908860166,
+            "small_with": 0.7787104470753694
+          },
+          "8x128x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.980469226825517,
+            "existing_with": 1.000015703517588,
+            "small_without": 0.7769004195537474,
+            "small_with": 0.7924195218243968
+          },
+          "8x128x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0096302641962787,
+            "existing_with": 1.012698539070897,
+            "small_without": 0.7548264000141279,
+            "small_with": 0.7571203237998869
+          },
+          "128x8x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9845143163058439,
+            "existing_with": 0.9905515757200554,
+            "small_without": 0.8178338703035295,
+            "small_with": 0.8235214823166099
+          },
+          "128x8x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 0.9925455495689511,
+            "existing_with": 0.9965608446833587,
+            "small_without": 0.8072588456106468,
+            "small_with": 0.8123747749194463
+          },
+          "128x8x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.002227140490806,
+            "existing_with": 1.001448588764782,
+            "small_without": 0.7623384994815168,
+            "small_with": 0.761946151604322
+          },
+          "128x8x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0084385960285858,
+            "existing_with": 1.0177889169363579,
+            "small_without": 0.8277464845638631,
+            "small_with": 0.8354137006857036
+          },
+          "128x8x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.007999800005,
+            "existing_with": 1.0075405928088,
+            "small_without": 0.793242318714792,
+            "small_with": 0.7936559113117234
+          },
+          "128x8x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "active",
+            "axis": "reuse",
+            "existing_without": 1.0045667613636364,
+            "existing_with": 1.0,
+            "small_without": 0.7607881837568178,
+            "small_with": 0.755668361144366
+          }
+        }
+      }
+    },
+    "pooled": {
+      "active/reuse/existing_with": {
+        "launches": 48,
+        "faster": 16,
+        "every_round_faster": 9,
+        "ratios": [
+          0.9656257294990952,
+          1.0000260579528872,
+          1.0486077546237489
+        ]
+      },
+      "active/reuse/existing_without": {
+        "launches": 48,
+        "faster": 21,
+        "every_round_faster": 14,
+        "ratios": [
+          0.9601793248945147,
+          1.0,
+          1.0227922077922078
+        ]
+      },
+      "active/reuse/small_with": {
+        "launches": 48,
+        "faster": 48,
+        "every_round_faster": 48,
+        "ratios": [
+          0.6869290028063091,
+          0.7532892036795821,
+          0.8448275862068966
+        ]
+      },
+      "active/reuse/small_without": {
+        "launches": 48,
+        "faster": 48,
+        "every_round_faster": 48,
+        "ratios": [
+          0.6742209631728046,
+          0.7435246119750991,
+          0.8441558441558441
+        ]
+      }
+    }
+  },
+  "after": {
+    "jobs": {
+      "23791774": {
+        "suite": "residual",
+        "node": "f05r1n11",
+        "flip": 0,
+        "counts": {
+          "files": 32,
+          "events": 46080,
+          "comparisons": 24027296
+        },
+        "timing": {},
+        "interactions": {
+          "8x32x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9912330552519528,
+            "existing_with": 0.9899303003731528,
+            "small_without": 1.0075186957880686,
+            "small_with": 1.006374266152783
+          },
+          "8x32x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9873997545962632,
+            "existing_with": 0.9988426093372491,
+            "small_without": 0.9953988409998301,
+            "small_with": 1.0046357009161755
+          },
+          "8x32x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0063598020751214,
+            "existing_with": 1.0,
+            "small_without": 1.0051050353517041,
+            "small_with": 1.0
+          },
+          "8x32x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0105457790976873,
+            "existing_with": 1.016394661554975,
+            "small_without": 1.0255347386562537,
+            "small_with": 1.0270848897388685
+          },
+          "8x32x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.996421005152154,
+            "existing_with": 0.9940059974235187,
+            "small_without": 1.0023845491988266,
+            "small_with": 0.9976377719524296
+          },
+          "8x32x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0184475884505102,
+            "existing_with": 0.9321826295739436,
+            "small_without": 0.9938318093674179,
+            "small_with": 0.9165094473537603
+          },
+          "32x8x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.004970467825669,
+            "existing_with": 1.0075281878140703,
+            "small_without": 0.9925339585613198,
+            "small_with": 0.9950772444156994
+          },
+          "32x8x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9751853725020179,
+            "existing_with": 0.9224037206175741,
+            "small_without": 0.9834893104336072,
+            "small_with": 0.9298215692920444
+          },
+          "32x8x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0674279779398104,
+            "existing_with": 0.9898831672131906,
+            "small_without": 1.0467726744266357,
+            "small_with": 0.9575859956274904
+          },
+          "32x8x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0710638885570951,
+            "existing_with": 1.0165754155110287,
+            "small_without": 1.0710488645186336,
+            "small_with": 1.0205649547126527
+          },
+          "32x8x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0071502976190476,
+            "existing_with": 0.9735663944672028,
+            "small_without": 0.9928153274301368,
+            "small_with": 0.9643870035225267
+          },
+          "32x8x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9650272375778364,
+            "existing_with": 0.9298606533456442,
+            "small_without": 0.9600786519133673,
+            "small_with": 0.9211005489356004
+          },
+          "8x128x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0240596803075008,
+            "existing_with": 0.9991041096582896,
+            "small_without": 1.0455580460280878,
+            "small_with": 1.0261976781915296
+          },
+          "8x128x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9875482493369214,
+            "existing_with": 0.982683674461778,
+            "small_without": 1.003311499030748,
+            "small_with": 0.9983203663401272
+          },
+          "8x128x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9931437676463004,
+            "existing_with": 0.9311056138101259,
+            "small_without": 0.9999751269084709,
+            "small_with": 0.9419977544123475
+          },
+          "8x128x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9780224811703029,
+            "existing_with": 0.9852558354684864,
+            "small_without": 0.9981732536764706,
+            "small_with": 1.0037522704246933
+          },
+          "8x128x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0637838438139635,
+            "existing_with": 0.9857580860045718,
+            "small_without": 1.0543988585143316,
+            "small_with": 0.9762314965513307
+          },
+          "8x128x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.998949742823868,
+            "existing_with": 0.9999806305821579,
+            "small_without": 1.0,
+            "small_with": 1.0000129668049793
+          },
+          "128x8x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0081108047122829,
+            "existing_with": 0.9129580085743769,
+            "small_without": 1.0190756268559804,
+            "small_with": 0.9268231605904337
+          },
+          "128x8x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9939891911109116,
+            "existing_with": 0.9921834564814426,
+            "small_without": 0.9991128190994352,
+            "small_with": 0.9904914221568688
+          },
+          "128x8x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9989875253118672,
+            "existing_with": 0.9620719124062841,
+            "small_without": 0.9769500120468149,
+            "small_with": 0.9416711958649362
+          },
+          "128x8x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0106752217589259,
+            "existing_with": 1.011610576923077,
+            "small_without": 0.995129400403219,
+            "small_with": 0.9961704156930682
+          },
+          "128x8x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0036148766005246,
+            "existing_with": 0.9587825007508739,
+            "small_without": 0.985566163548341,
+            "small_with": 0.9415950767601278
+          },
+          "128x8x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.057910497316647,
+            "existing_with": 1.0020261172226315,
+            "small_without": 1.019632291233148,
+            "small_with": 0.963966326513003
+          }
+        }
+      },
+      "23791779": {
+        "suite": "residual",
+        "node": "f12r3n09",
+        "flip": 1,
+        "counts": {
+          "files": 32,
+          "events": 46080,
+          "comparisons": 24027296
+        },
+        "timing": {},
+        "interactions": {
+          "8x32x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.8997589295150714,
+            "existing_with": 1.023665649353378,
+            "small_without": 0.981716896414214,
+            "small_with": 1.1198779279467694
+          },
+          "8x32x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.98919577081006,
+            "existing_with": 0.9904153459118592,
+            "small_without": 0.9999775365004946,
+            "small_with": 1.0024212526588467
+          },
+          "8x32x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9287669140222181,
+            "existing_with": 1.0110914787346372,
+            "small_without": 1.0162795854642783,
+            "small_with": 1.0843738380739913
+          },
+          "8x32x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0071812746011237,
+            "existing_with": 0.9999925241470051,
+            "small_without": 1.0048075478501246,
+            "small_with": 0.9976189763017222
+          },
+          "8x32x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9290311997773033,
+            "existing_with": 0.9868384737190701,
+            "small_without": 1.0386031191243779,
+            "small_with": 1.1005757187451652
+          },
+          "8x32x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9119076058951496,
+            "existing_with": 1.001215758605131,
+            "small_without": 1.0255677622323025,
+            "small_with": 1.1246192150858643
+          },
+          "32x8x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0000233207746656,
+            "existing_with": 1.0,
+            "small_without": 1.0024952972675685,
+            "small_with": 1.000015625
+          },
+          "32x8x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9411686456502752,
+            "existing_with": 0.9859445962712428,
+            "small_without": 1.0392053715898364,
+            "small_with": 1.090931971427028
+          },
+          "32x8x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9577642361639549,
+            "existing_with": 1.0208656691323248,
+            "small_without": 1.0137296250519325,
+            "small_with": 1.0835291163009448
+          },
+          "32x8x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9801077400839441,
+            "existing_with": 0.9898993087339415,
+            "small_without": 0.9950094835359597,
+            "small_with": 1.000015782828283
+          },
+          "32x8x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0,
+            "existing_with": 0.9988095592393084,
+            "small_without": 1.0,
+            "small_with": 0.9988067181766653
+          },
+          "32x8x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.981242617420647,
+            "existing_with": 1.044307748540364,
+            "small_without": 0.9777716721347862,
+            "small_with": 1.0495720634875474
+          },
+          "8x128x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0107332469316341,
+            "existing_with": 1.02299443208164,
+            "small_without": 0.9794359435352733,
+            "small_with": 0.9884885788435231
+          },
+          "8x128x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.986246232883639,
+            "existing_with": 0.9854792699310921,
+            "small_without": 0.9984023632965575,
+            "small_with": 1.0
+          },
+          "8x128x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9448094486783918,
+            "existing_with": 1.0,
+            "small_without": 1.0286619357460571,
+            "small_with": 1.0865594103591376
+          },
+          "8x128x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0009774197482595,
+            "existing_with": 1.0546385878208357,
+            "small_without": 0.9592476533149348,
+            "small_with": 1.015051585794492
+          },
+          "8x128x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9853182981443992,
+            "existing_with": 0.9878865058739381,
+            "small_without": 0.9991349668043511,
+            "small_with": 1.0
+          },
+          "8x128x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0010287046331767,
+            "existing_with": 1.0041277308686252,
+            "small_without": 0.996932725783749,
+            "small_with": 1.0020640167761317
+          },
+          "128x8x8-NN-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9864524692908019,
+            "existing_with": 0.9882009693290403,
+            "small_without": 0.9981801916220738,
+            "small_with": 1.0018324841726582
+          },
+          "128x8x8-NN-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.9753811028526118,
+            "existing_with": 1.037360266765734,
+            "small_without": 0.9704780776864885,
+            "small_with": 1.035647539856524
+          },
+          "128x8x8-NN-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.985440759292086,
+            "existing_with": 1.0073866482686926,
+            "small_without": 0.9874739450264607,
+            "small_with": 1.0169827408015357
+          },
+          "128x8x8-TT-reuse-g3-64x1x1-tail-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 0.916819968660123,
+            "existing_with": 1.0038081771842065,
+            "small_without": 0.9915143189918574,
+            "small_with": 1.0869546440840763
+          },
+          "128x8x8-TT-reuse-g96-64x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0045702794725897,
+            "existing_with": 1.0851106997694226,
+            "small_without": 0.9541292294926387,
+            "small_with": 1.0245952960998155
+          },
+          "128x8x8-TT-reuse-g96-128x1x1-full-finite": {
+            "kind": "control",
+            "axis": "reuse",
+            "existing_without": 1.0064173649175348,
+            "existing_with": 1.0085765971438374,
+            "small_without": 1.0010754120429028,
+            "small_with": 1.0021324071001603
+          }
+        }
+      }
+    },
+    "pooled": {
+      "control/reuse/existing_with": {
+        "launches": 48,
+        "faster": 27,
+        "every_round_faster": 17,
+        "ratios": [
+          0.9129580085743769,
+          0.9989733594977693,
+          1.0851106997694226
+        ]
+      },
+      "control/reuse/existing_without": {
+        "launches": 48,
+        "faster": 27,
+        "every_round_faster": 19,
+        "ratios": [
+          0.8997589295150714,
+          0.9952050981315328,
+          1.0710638885570951
+        ]
+      },
+      "control/reuse/small_with": {
+        "launches": 48,
+        "faster": 19,
+        "every_round_faster": 11,
+        "ratios": [
+          0.9165094473537603,
+          1.0000157039141415,
+          1.1246192150858643
+        ]
+      },
+      "control/reuse/small_without": {
+        "launches": 48,
+        "faster": 26,
+        "every_round_faster": 7,
+        "ratios": [
+          0.9541292294926387,
+          0.999555046856411,
+          1.0710488645186336
+        ]
+      }
+    }
+  }
+}

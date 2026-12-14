@@ -15,6 +15,7 @@ cd "$run"
 case $suite in
   pilot|extended|layouts|heldout|fresh) generator=cases.py ;;
   interactions|mixed|cross|confirm) generator=interactions.py ;;
+  residual) generator=residual.py ;;
   *) exit 2 ;;
 esac
 if [[ ! -f $suite/manifest.json ]]; then

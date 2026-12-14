@@ -18,7 +18,7 @@ SUITES = {
     'confirm': (18, ['23791561', '23791562']),
     'fresh': (19, ['23791596', '23791582']),
 }
-FOUR = {'interactions', 'mixed', 'cross', 'confirm'}
+FOUR = {'interactions', 'mixed', 'cross', 'confirm', 'residual'}
 
 
 def read(path):
@@ -35,7 +35,7 @@ def hashes(path, root=None):
     return table
 
 
-def check_sources(root, final, suite, size):
+def check_sources(root, final, suite, size, *, expect_fallback=False):
     prefix = root / suite
     rows = read(prefix / 'manifest.json')
     current = {r['case']: r for r in read(final / suite / 'manifest.json')}
@@ -104,7 +104,10 @@ def check_sources(root, final, suite, size):
                 a, b = variant['lds']
                 assert (bool(variant['markers'][marker]) if marker else a > b) == bool(i % 2)
                 conditional = suite == 'confirm' and row['axis'] == 'init'
-                assert bool(variant['small']) == (i >= (3 if conditional else step)), case
+                if expect_fallback:
+                    assert not variant['small']
+                else:
+                    assert bool(variant['small']) == (i >= (3 if conditional else step)), case
             if conditional:
                 assert before[0] == before[2] and before[1]['sha256'] != before[3]['sha256']
     return rows, retained, superseded, binaries, counts

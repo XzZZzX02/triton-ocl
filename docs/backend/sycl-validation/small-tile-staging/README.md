@@ -121,18 +121,58 @@ successfully. Job 23791600 also passed 12 standalone repetitions with
 alternating order and separate application databases. The original error
 remains unexplained. The archive retains the log and partial events.
 
+## Protecting real LDS reuse in single-dot kernels
+
+A single dot can also recycle a local buffer. The additional
+[residual kernel](residual.py) reads a residual after finishing the dot,
+then subtracts the product. Its residual has the same type as the larger
+operand. The two uses lie in disjoint phases, so the allocator saves 1,024
+or 4,096 bytes per work-group. Four shapes in both NN and TT exercise
+both operand orientations.
+
+Jobs 23791743 and 23791744 tested the first committed version. All 48
+timed configurations benefited from small staging, but the timing effect
+of the existing reuse pass changed. On 8×128×8 TT at 96 groups of 64,
+reuse saved 2.32% and 1.95% on the two nodes without staging. With staging
+its effect was approximately zero on both nodes. A timing benefit from
+reuse could no longer be counted on despite the same LDS savings.
+
+The follow-up checks the first and last phase using each static local
+allocation. For equal types, any disjoint pair leaves staging disabled
+regardless of the reuse option. Intervals meeting in a shared phase
+overlap. This conservative policy can forgo a staging win, including
+when reuse is disabled. It avoids relying on a model, a specific
+epilogue or an allocator marker.
+
+Jobs 23791774 and 23791779 reran the same workload after this change.
+All 32 variants match their original unstaged MEMIR and SYCL byte for
+byte, including the storage savings with reuse on. The 48 timed
+comparisons with reuse enabled had a median change of 0.00%. The same
+equal-source 8×32×8 TT control at 96 groups of 128 varied from −8.35%
+to +12.46% across nodes. These separately named kernels give no reliable
+estimate of a small timing difference. The fallback guarantee is based
+on generated code identity. The four additional jobs checked 128 launch
+configurations and 184,320 events in total.
+
+A clean compiler cache reproduced the 522 MEMIR and SYCL variants of
+all nine prior suites, with all 1,314 recorded hashes matching.
+All 51 updated IR contracts and 1,579 old regressions passed. The
+[supplement](residual-evidence.tar.gz) includes the original generator,
+the residual runs, the guarded build and the replay hashes. See
+[audit_residual.json](audit_residual.json) for per-configuration results.
+
 ## Reproduction
 
 The [archive](dfcs-evidence.tar.gz) contains text artifacts only. The
 top level records the broad trial, `final/` the intermediate gate and
-`checked/` the shipping gate. The two earlier patches against `793d2cd2`
+`checked/` the gate at `012826ff`. The two earlier patches against `793d2cd2`
 and their generators live under `history/`. Each gate used its own
-compiler cache. The last build passed 47 new IR checks and 1,579 existing
+compiler cache. The initial committed build passed 47 new IR checks and 1,579 existing
 checks. It regenerated all 412 previously compiled variants. MEMIR and
 SYCL hashes match 206 disabled sources, 119 retained optimized sources,
 and 87 fallbacks to the corresponding disabled source. Historical speedups
 only count for identical complete comparisons, including the paired header.
-The last two suites compiled and ran the shipping gate directly.
+The last two suites compiled and ran that gate directly.
 
 Run the following in an empty directory using Python 3.10 or newer with
 `harness` pointing to this directory.
@@ -141,12 +181,16 @@ Run the following in an empty directory using Python 3.10 or newer with
 tar -xzf "$harness/dfcs-evidence.tar.gz"
 python3 "$harness/audit.py" dfcs > audit.json
 cmp audit.json "$harness/audit.json"
+tar -xzf "$harness/residual-evidence.tar.gz"
+python3 "$harness/audit_residual.py" dfcs residual-results > audit_residual.json
+cmp audit_residual.json "$harness/audit_residual.json"
 ```
 
 On dfcs `login10`, use the project environment with a rebuilt libtriton
 and SYCL translator. Set `repo` to the checkout and `run` to a new absolute
 scratch directory. The generator imports the adjacent microtile and LDS
-pairing harnesses. The suite names are listed in [audit.py](audit.py).
+pairing harnesses. The nine initial suites are listed in [audit.py](audit.py). Use
+`suite=residual` for the extra reuse experiment.
 
 ```bash
 base=/public/home/dtune/zzx/triton
