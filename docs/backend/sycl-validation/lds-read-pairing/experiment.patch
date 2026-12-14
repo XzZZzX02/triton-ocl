@@ -1,0 +1,464 @@
+diff --git a/third_party/sycl/backend/compiler.py b/third_party/sycl/backend/compiler.py
+index 4942989a..56f0a829 100644
+--- a/third_party/sycl/backend/compiler.py
++++ b/third_party/sycl/backend/compiler.py
+@@ -50,6 +50,7 @@ class SYCLOptions:
+     terminal_store_distribution: bool = False
+     half_store_distribution: bool = False
+     exact_half_widening: bool = False
++    lds_read_pairing: bool = False
+
+     def __post_init__(self):
+         if type(self.reduction_unroll) is not int or self.reduction_unroll not in (1, 2, 4, 8):
+@@ -177,6 +178,8 @@ class SYCLBackend(BaseBackend):
+         sycl.passes.memir.serial_half_copy_guard(pm)
+         if opt.exact_half_widening:
+             sycl.passes.memir.exact_half_widening(pm)
++        if opt.lds_read_pairing and opt.reduction_unroll != 1:
++            sycl.passes.memir.lds_read_pairing(pm)
+         pm.run(mod)
+         return mod
+
+diff --git a/third_party/sycl/include/Conversion/LinalgToAffineLoops/Passes.h b/third_party/sycl/include/Conversion/LinalgToAffineLoops/Passes.h
+index ffb0b6ff..b416ac40 100644
+--- a/third_party/sycl/include/Conversion/LinalgToAffineLoops/Passes.h
++++ b/third_party/sycl/include/Conversion/LinalgToAffineLoops/Passes.h
+@@ -26,6 +26,7 @@ createMatmulRegisterTilingPass(bool twoColumnFallback = false);
+ std::unique_ptr<OperationPass<ModuleOp>> createMatmulMicrotilePass();
+ std::unique_ptr<OperationPass<ModuleOp>> createTwoColumnLaunchGuardPass();
+ std::unique_ptr<OperationPass<ModuleOp>> createOrderedReductionUnrollPass(unsigned factor);
++std::unique_ptr<OperationPass<ModuleOp>> createLDSReadPairingPass();
+ std::unique_ptr<OperationPass<ModuleOp>> createAccumulatorInitForwardingPass();
+ std::unique_ptr<OperationPass<ModuleOp>> createWorkDistributionPass();
+ std::unique_ptr<OperationPass<ModuleOp>> createCooperativeLoadStagingPass();
+diff --git a/third_party/sycl/include/Utils/EmitUtils.h b/third_party/sycl/include/Utils/EmitUtils.h
+index 620eb4db..d160a43a 100644
+--- a/third_party/sycl/include/Utils/EmitUtils.h
++++ b/third_party/sycl/include/Utils/EmitUtils.h
+@@ -145,6 +145,8 @@ public:
+             memref::DeallocOp, memref::CopyOp, memref::ReinterpretCastOp,
+             memref::SubViewOp,
+
++            vector::LoadOp, vector::ExtractOp,
++
+             // Unary expressions.
+             math::AbsIOp, math::AbsFOp, math::CeilOp, math::CosOp, math::SinOp,
+             math::TanhOp, math::SqrtOp, math::RsqrtOp, math::ExpOp,
+@@ -228,6 +230,8 @@ public:
+   HANDLE(memref::CopyOp);
+   HANDLE(memref::ReinterpretCastOp);
+   HANDLE(memref::SubViewOp);
++  HANDLE(vector::LoadOp);
++  HANDLE(vector::ExtractOp);
+
+   // Unary expressions.
+   HANDLE(math::AbsIOp);
+@@ -482,6 +486,8 @@ public:
+   /// Memref-related statement emitters.
+   template <typename OpType> void emitAlloc(OpType op);
+   void emitLoad(memref::LoadOp op);
++  void emitPackedHalfLoad(vector::LoadOp op);
++  void emitPackedHalfExtract(vector::ExtractOp op);
+   void emitStore(memref::StoreOp op);
+   void emitMemRefAccess(Value memref, ValueRange indices);
+   void emitIndexedMemRef(Value memref, ArrayRef<std::string> indices);
+@@ -687,6 +693,12 @@ public:
+   bool visitOp(memref::CopyOp op) { return emitter.emitMemCpy(op), true; }
+   bool visitOp(memref::ReinterpretCastOp op) { return true; }
+   bool visitOp(memref::SubViewOp op) { return true; }
++  bool visitOp(vector::LoadOp op) {
++    return emitter.emitPackedHalfLoad(op), true;
++  }
++  bool visitOp(vector::ExtractOp op) {
++    return emitter.emitPackedHalfExtract(op), true;
++  }
+
+   bool visitOp(gpu::GlobalIdOp op) { return emitter.emitGlobalId(op), true; }
+
+diff --git a/third_party/sycl/lib/Conversion/LinalgToAffineLoops/CMakeLists.txt b/third_party/sycl/lib/Conversion/LinalgToAffineLoops/CMakeLists.txt
+index 3fb8ee4a..44eeafe2 100644
+--- a/third_party/sycl/lib/Conversion/LinalgToAffineLoops/CMakeLists.txt
++++ b/third_party/sycl/lib/Conversion/LinalgToAffineLoops/CMakeLists.txt
+@@ -6,6 +6,7 @@ add_triton_library(LinalgToAffineLoopsSYCL
+   ExactHalfWidening.cpp
+   ElementwiseFusion.cpp
+   GroupReduction.cpp
++  LDSReadPairing.cpp
+   RegisterAccumulator.cpp
+   MatmulRegisterTiling.cpp
+   MatmulMicrotile.cpp
+@@ -25,5 +26,6 @@ add_triton_library(LinalgToAffineLoopsSYCL
+   LINK_LIBS PUBLIC
+   MLIRPass
+   MLIRLinalgTransforms
++  MLIRVectorDialect
+ )
+ endif()
+diff --git a/third_party/sycl/tool/triton-sycl-translate/EmitSYCL.cpp b/third_party/sycl/tool/triton-sycl-translate/EmitSYCL.cpp
+index a3e72b64..c29d0af4 100644
+--- a/third_party/sycl/tool/triton-sycl-translate/EmitSYCL.cpp
++++ b/third_party/sycl/tool/triton-sycl-translate/EmitSYCL.cpp
+@@ -40,6 +40,18 @@ inline void triton_sycl_single_lane_half_store(
+ }
+ )CPP";
+
++static constexpr const char *packedHalfReadSupport = R"CPP(
++inline uint32_t triton_sycl_read_half_pair(const triton_sycl_float16* address) {
++  uint32_t word;
++  __builtin_memcpy(&word, address, sizeof(word));
++#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
++  return (word >> 16) | (word << 16);
++#else
++  return word;
++#endif
++}
++)CPP";
++
+ static unsigned getSYCLAccessorRank(MemRefType type) {
+   return std::max<unsigned>(type.getRank(), 1);
+ }
+@@ -869,6 +881,51 @@ void ModuleEmitter::emitLoad(memref::LoadOp op) {
+   emitInfoAndNewLine(op);
+ }
+
++static bool isHalfPair(Type type) {
++  auto vector = dyn_cast<VectorType>(type);
++  return vector && !vector.isScalable() && vector.getRank() == 1 &&
++         vector.getDimSize(0) == 2 && vector.getElementType().isF16();
++}
++
++void ModuleEmitter::emitPackedHalfLoad(vector::LoadOp op) {
++  auto alloc = op.getBase().getDefiningOp<memref::AllocOp>();
++  if (state.target != EmitTarget::SYCL || !isHalfPair(op.getType()) || !alloc ||
++      !alloc.getType().hasStaticShape() || !alloc.getType().getRank() ||
++      !alloc.getType().getLayout().isIdentity() ||
++      !alloc.getType().getElementType().isF16() ||
++      alloc->hasAttr("sycl.thread_private")) {
++    emitError(op, "expected a two-element half load from contiguous LDS");
++    return;
++  }
++  indent() << "uint32_t " << addName(op.getResult())
++           << " = triton_sycl_read_half_pair(&";
++  emitMemRefAccess(op.getBase(), op.getIndices());
++  os << ");";
++  emitInfoAndNewLine(op);
++}
++
++void ModuleEmitter::emitPackedHalfExtract(vector::ExtractOp op) {
++  auto position = op.getStaticPosition();
++  if (state.target != EmitTarget::SYCL || !isHalfPair(op.getVector().getType()) ||
++      !op.getVector().getDefiningOp<vector::LoadOp>() || !isDeclared(op.getVector()) ||
++      !op.getType().isF16() || position.size() != 1 ||
++      (position[0] != 0 && position[0] != 1)) {
++    emitError(op, "expected a static lane of a two-element LDS half load");
++    return;
++  }
++  indent();
++  emitValue(op.getResult());
++  os << ";\n";
++  indent();
++  emitValue(op.getResult());
++  os << ".bits = static_cast<uint16_t>(";
++  emitValue(op.getVector());
++  if (position[0])
++    os << " >> 16";
++  os << ");";
++  emitInfoAndNewLine(op);
++}
++
+ void ModuleEmitter::emitStore(memref::StoreOp op) {
+   bool halfBits = state.target == EmitTarget::SYCL &&
+       op.getValueToStore().getType().isF16() &&
+@@ -1905,6 +1962,11 @@ void ModuleEmitter::emitModule(ModuleOp module) {
+       needsSingleLaneHalfCopy |= op->hasAttr("sycl.single_lane_half_bits");
+     });
+     if (needsSingleLaneHalfCopy) os << singleLaneHalfCopySupport;
++    if (module.walk([&](vector::LoadOp op) {
++          return isHalfPair(op.getType()) ? WalkResult::interrupt()
++                                         : WalkResult::advance();
++        }).wasInterrupted())
++      os << packedHalfReadSupport;
+   } else {
+     os << R"XXX(//===------------------------------------------------------------*- C++ -*-===//
+ //
+@@ -1976,7 +2038,7 @@ void registerEmitSYCLTranslation() {
+         registry.insert<mlir::math::MathDialect, mlir::arith::ArithDialect,
+                         mlir::scf::SCFDialect, mlir::func::FuncDialect,
+                         mlir::memref::MemRefDialect, ::mlir::gpu::GPUDialect,
+-                        mlir::affine::AffineDialect>();
++                        mlir::affine::AffineDialect, mlir::vector::VectorDialect>();
+       });
+ }
+
+diff --git a/third_party/sycl/triton_sycl.cc b/third_party/sycl/triton_sycl.cc
+index afa60903..e327417b 100644
+--- a/third_party/sycl/triton_sycl.cc
++++ b/third_party/sycl/triton_sycl.cc
+@@ -19,6 +19,7 @@
+ #include "mlir/Dialect/SCF/Transforms/BufferizableOpInterfaceImpl.h"
+ #include "mlir/Dialect/Tensor/Transforms/BufferizableOpInterfaceImpl.h"
+ #include "mlir/Dialect/Tensor/IR/Tensor.h"
++#include "mlir/Dialect/Vector/IR/VectorOps.h"
+ #include "sycl/include/Conversion/LinalgToAffineLoops/Passes.h"
+ #include "sycl/include/Conversion/TritonToLinalg/Passes.h"
+ #include <pybind11/pybind11.h>
+@@ -43,6 +44,9 @@ void init_triton_sycl_passes_memir(py::module &&m) {
+   m.def("exact_half_widening", [](mlir::PassManager &pm) {
+     pm.addPass(mlir::triton::sycl::createExactHalfWideningPass());
+   });
++  m.def("lds_read_pairing", [](mlir::PassManager &pm) {
++    pm.addPass(mlir::triton::sycl::createLDSReadPairingPass());
++  });
+   m.def("two_column_launch_guard", [](mlir::PassManager &pm) {
+     pm.addPass(mlir::triton::sycl::createTwoColumnLaunchGuardPass());
+   });
+@@ -108,7 +112,8 @@ void init_triton_sycl(py::module &&m) {
+                     mlir::bufferization::BufferizationDialect,
+                     mlir::func::FuncDialect, mlir::gpu::GPUDialect,
+                     mlir::linalg::LinalgDialect, mlir::memref::MemRefDialect,
+-                    mlir::scf::SCFDialect, mlir::tensor::TensorDialect>();
++                    mlir::scf::SCFDialect, mlir::tensor::TensorDialect,
++                    mlir::vector::VectorDialect>();
+     mlir::func::registerInlinerExtension(registry);
+     mlir::bufferization::func_ext::
+         registerBufferizableOpInterfaceExternalModels(registry);
+diff --git a/third_party/sycl/lib/Conversion/LinalgToAffineLoops/LDSReadPairing.cpp b/third_party/sycl/lib/Conversion/LinalgToAffineLoops/LDSReadPairing.cpp
+new file mode 100644
+index 00000000..be7a77e1
+--- /dev/null
++++ b/third_party/sycl/lib/Conversion/LinalgToAffineLoops/LDSReadPairing.cpp
+@@ -0,0 +1,234 @@
++#include "sycl/include/Conversion/LinalgToAffineLoops/Passes.h"
++#include "mlir/Dialect/Affine/IR/AffineOps.h"
++#include "mlir/Dialect/Arith/IR/Arith.h"
++#include "mlir/Dialect/Func/IR/FuncOps.h"
++#include "mlir/Dialect/MemRef/IR/MemRef.h"
++#include "mlir/Dialect/SCF/IR/SCF.h"
++#include "mlir/Dialect/Vector/IR/VectorOps.h"
++#include "mlir/IR/BuiltinOps.h"
++#include "mlir/Interfaces/SideEffectInterfaces.h"
++#include "llvm/ADT/STLExtras.h"
++#include "llvm/Support/MathExtras.h"
++#include <optional>
++
++using namespace mlir;
++
++namespace {
++std::optional<int64_t> constantIndex(Value value) {
++  if (auto constant = value.getDefiningOp<arith::ConstantIndexOp>())
++    return constant.value();
++  return std::nullopt;
++}
++
++struct Bounds {
++  int64_t low, high; // Inclusive.
++};
++
++// The outer coordinates may include static offsets from register tiling
++// (e.g. a second row) but must stay within the same allocated LDS row.
++std::optional<Bounds> outerBounds(Value index) {
++  int64_t offset = 0;
++  while (auto apply = index.getDefiningOp<affine::AffineApplyOp>()) {
++    auto map = apply.getAffineMap();
++    if (map.getNumDims() != 1 || map.getNumSymbols() != 0)
++      return std::nullopt;
++    AffineExpr dim = getAffineDimExpr(0, index.getContext());
++    AffineExpr expr = map.getResult(0);
++    if (expr != dim) {
++      auto add = dyn_cast<AffineBinaryOpExpr>(expr);
++      if (!add || add.getKind() != AffineExprKind::Add || add.getLHS() != dim)
++        return std::nullopt;
++      auto constant = dyn_cast<AffineConstantExpr>(add.getRHS());
++      if (!constant || constant.getValue() < 0 ||
++          llvm::AddOverflow(offset, constant.getValue(), offset))
++        return std::nullopt;
++    }
++    index = apply.getMapOperands().front();
++  }
++  Bounds bounds;
++  if (auto constant = constantIndex(index)) {
++    bounds = {*constant, *constant};
++  } else if (auto arg = dyn_cast<BlockArgument>(index)) {
++    auto loop = dyn_cast<affine::AffineForOp>(arg.getOwner()->getParentOp());
++    if (!loop || loop.getInductionVar() != index ||
++        !loop.hasConstantBounds() || loop.getConstantLowerBound() != 0 ||
++        loop.getStep() != 1 || loop.getConstantUpperBound() <= 0)
++      return std::nullopt;
++    bounds = {loop.getConstantLowerBound(), loop.getConstantUpperBound() - 1};
++  } else {
++    return std::nullopt;
++  }
++  if (llvm::AddOverflow(bounds.low, offset, bounds.low) ||
++      llvm::AddOverflow(bounds.high, offset, bounds.high))
++    return std::nullopt;
++  return bounds;
++}
++
++std::optional<int64_t> kOffset(Value index, Value iv) {
++  if (index == iv)
++    return 0;
++  if (auto add = index.getDefiningOp<arith::AddIOp>()) {
++    if (add.getLhs() == iv)
++      return constantIndex(add.getRhs());
++    if (add.getRhs() == iv)
++      return constantIndex(add.getLhs());
++  }
++  return std::nullopt;
++}
++
++bool isPlainLoad(memref::LoadOp load) {
++  return llvm::all_of(load->getAttrs(), [](NamedAttribute attr) {
++    auto boolean = dyn_cast<BoolAttr>(attr.getValue());
++    return attr.getName().getValue() == "nontemporal" && boolean &&
++           !boolean.getValue();
++  });
++}
++
++struct Read {
++  memref::LoadOp op;
++  int64_t lane;
++};
++
++std::optional<Read> matchRead(memref::LoadOp load, scf::ForOp loop,
++                             int64_t upper, int64_t step, Operation *phase) {
++  auto alloc = load.getMemRef().getDefiningOp<memref::AllocOp>();
++  auto type = load.getMemRefType();
++  if (!alloc || !isa<func::FuncOp>(alloc->getParentOp()) ||
++      alloc->hasAttr("sycl.thread_private") || !type.hasStaticShape() ||
++      !type.getLayout().isIdentity() || type.getMemorySpace() ||
++      !type.getElementType().isF16() || !type.getRank() || !isPlainLoad(load) ||
++      !load.getResult().hasOneUse())
++    return std::nullopt;
++  auto ext = dyn_cast<arith::ExtFOp>(*load.getResult().getUsers().begin());
++  if (!ext || ext->getBlock() != loop.getBody() ||
++      !ext.getType().isF32())
++    return std::nullopt;
++  // Other work-items in this phase must also treat the slot as read-only.
++  // An escaping view could hide a write, so allow only direct accesses.
++  for (Operation *user : load.getMemRef().getUsers()) {
++    if (isa<memref::LoadOp, affine::AffineLoadOp, vector::LoadOp>(user))
++      continue;
++    if (!isa<memref::StoreOp, affine::AffineStoreOp, memref::CopyOp,
++             memref::DeallocOp>(user) ||
++        phase->isProperAncestor(user))
++      return std::nullopt;
++  }
++
++  auto indices = load.getIndices();
++  auto shape = type.getShape();
++  auto lane = kOffset(indices.back(), loop.getInductionVar());
++  // Only combine adjacent K values in a full unrolled iteration. Even
++  // physical row widths keep even K indices at word offsets from the base.
++  if (!lane || *lane < 0 || *lane >= step || shape.back() < upper ||
++      shape.back() % 2)
++    return std::nullopt;
++  for (auto [index, extent] :
++       llvm::zip(indices.drop_back(), shape.drop_back())) {
++    auto bounds = outerBounds(index);
++    if (!bounds || bounds->low < 0 || bounds->high >= extent)
++      return std::nullopt;
++  }
++  return Read{load, *lane};
++}
++
++Operation *distributedPhase(Operation *op) {
++  Operation *phase = nullptr;
++  for (Operation *parent = op->getParentOp(); parent;
++       parent = parent->getParentOp())
++    if (isa<affine::AffineForOp>(parent) && parent->hasAttr("sycl.distribute"))
++      phase = parent;
++  return phase;
++}
++
++void pairReads(scf::ForOp loop) {
++  auto unroll = loop->getAttrOfType<IntegerAttr>("sycl.ordered_reduction_unroll");
++  auto step = constantIndex(loop.getStep());
++  auto upper = constantIndex(loop.getUpperBound());
++  Operation *phase = distributedPhase(loop);
++  if (!unroll || !unroll.getType().isInteger(64) || !step ||
++      (*step != 2 && *step != 4 && *step != 8) || unroll.getInt() != *step ||
++      !upper || *upper < 2 * *step || *upper % *step ||
++      constantIndex(loop.getLowerBound()) != 0 ||
++      !loop->hasAttr("sycl.thread_private") ||
++      !loop->hasAttr("sycl.register_accumulator") || !phase)
++    return;
++
++  SmallVector<Read> reads;
++  for (Operation &op : loop.getBody()->without_terminator()) {
++    if (auto load = dyn_cast<memref::LoadOp>(&op)) {
++      if (!isPlainLoad(load))
++        return;
++      if (auto read = matchRead(load, loop, *upper, *step, phase))
++        reads.push_back(*read);
++    } else if (!isa<vector::LoadOp, vector::ExtractOp>(op) &&
++               (op.getNumRegions() || !isMemoryEffectFree(&op) ||
++                op.getName().getDialectNamespace() != "arith")) {
++      // Moving the second read across stores, synchronization, or control
++      // flow could change the value observed or add a speculative access.
++      return;
++    }
++  }
++
++  // Only pair within a K step and its immediate successor. Reuse the earlier
++  // scalar address and leave both conversions and every recurrence in place.
++  auto packedType = VectorType::get({2}, Float16Type::get(loop.getContext()));
++  for (auto [i, first] : llvm::enumerate(reads)) {
++    if (first.lane % 2)
++      continue;
++    auto sameRow = [&](Read other) {
++      return first.op.getMemRef() == other.op.getMemRef() &&
++             first.op.getIndices().drop_back() ==
++                 other.op.getIndices().drop_back();
++    };
++    if (llvm::count_if(reads, [&](const Read &other) {
++          return other.lane == first.lane && sameRow(other);
++        }) != 1)
++      continue;
++    memref::LoadOp second;
++    for (auto other : llvm::drop_begin(reads, i + 1)) {
++      if (other.lane == first.lane + 1 && sameRow(other)) {
++        if (second) {
++          second = {};
++          break;
++        }
++        second = other.op;
++      }
++    }
++    if (!second)
++      continue;
++    OpBuilder builder(first.op);
++    auto packed = builder.create<vector::LoadOp>(
++        first.op.getLoc(), packedType, first.op.getMemRef(),
++        first.op.getIndices());
++    auto low = builder.create<vector::ExtractOp>(first.op.getLoc(), packed, 0);
++    builder.setInsertionPoint(second);
++    auto high = builder.create<vector::ExtractOp>(second.getLoc(), packed, 1);
++    first.op.getResult().replaceAllUsesWith(low.getResult());
++    second.getResult().replaceAllUsesWith(high.getResult());
++  }
++  // Keep the recorded accesses alive while looking up all pairs.
++  for (auto read : reads)
++    if (read.op.getResult().use_empty())
++      read.op.erase();
++}
++
++struct LDSReadPairingPass
++    : PassWrapper<LDSReadPairingPass, OperationPass<ModuleOp>> {
++  MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(LDSReadPairingPass)
++  StringRef getArgument() const final { return "sycl-lds-read-pairing"; }
++  StringRef getDescription() const final {
++    return "Pair adjacent LDS half reads in ordered reductions";
++  }
++  void getDependentDialects(DialectRegistry &registry) const override {
++    registry.insert<vector::VectorDialect>();
++  }
++  void runOnOperation() override {
++    getOperation().walk([](scf::ForOp loop) { pairReads(loop); });
++  }
++};
++} // namespace
++
++std::unique_ptr<OperationPass<ModuleOp>>
++mlir::triton::sycl::createLDSReadPairingPass() {
++  return std::make_unique<LDSReadPairingPass>();
++}

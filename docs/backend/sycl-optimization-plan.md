@@ -27,6 +27,8 @@ optimization is dedicated scalar/vector register tiling.
    moving to the next independent optimization.
 6. Use primary compiler-project or paper sources to motivate new candidates;
    remeasure them on gfx906 rather than transferring another target's schedule.
+7. On dfcs, build and check IR and offline ISA on `login10`. Submit Slurm
+   jobs only for tests and benchmarks that execute on a DCU.
 
 ## Current Evidence
 
@@ -76,6 +78,14 @@ optimization is dedicated scalar/vector register tiling.
   in serial copies and interacted with ordered unroll. The narrowed pass
   leaves all 24 dot controls byte-identical. See the [paired evidence](
   sycl-validation/exact-half-widening/README.md).
+- The gfx906 LDS read pairing trial is withdrawn. Its 238 active timed
+  configurations improve in every round, with a pooled median duration
+  reduction of 4.34%. A four-way test on two dfcs nodes shows that pairing
+  reverses the benefit of accumulator initializer forwarding in an active
+  context. Exact widening of packed lanes and grouping the loads still
+  interfere with forwarding. See the [rejection evidence](
+  sycl-validation/lds-read-pairing/README.md) for the patch, device results
+  and restored baseline proof.
 
 ## Next Work
 

@@ -1,0 +1,1577 @@
+{
+  "jobs": {
+    "23779423": {
+      "suite": "pilot",
+      "node": "f04r1n12",
+      "value_checks": 16315568,
+      "timed_events": 26460,
+      "launch_files": 64,
+      "timing": {
+        "active": {
+          "launches": 36,
+          "faster": 36,
+          "ties": 0,
+          "every_round_faster": 36,
+          "min_ratio": 0.9522567608843777,
+          "median_ratio": 0.9663778273114111,
+          "max_ratio": 0.9852762766074776
+        },
+        "equal_source": {
+          "launches": 6,
+          "faster": 0,
+          "ties": 4,
+          "every_round_faster": 0,
+          "min_ratio": 1.0,
+          "median_ratio": 1.0,
+          "max_ratio": 1.0020321566422126
+        }
+      },
+      "interactions": {}
+    },
+    "23779424": {
+      "suite": "pilot",
+      "node": "f11r2n06",
+      "value_checks": 16315568,
+      "timed_events": 26460,
+      "launch_files": 64,
+      "timing": {
+        "active": {
+          "launches": 36,
+          "faster": 36,
+          "ties": 0,
+          "every_round_faster": 36,
+          "min_ratio": 0.952273474564329,
+          "median_ratio": 0.9663679188297609,
+          "max_ratio": 0.9852399203950762
+        },
+        "equal_source": {
+          "launches": 6,
+          "faster": 0,
+          "ties": 5,
+          "every_round_faster": 0,
+          "min_ratio": 1.0,
+          "median_ratio": 1.0,
+          "max_ratio": 1.0020449636379902
+        }
+      },
+      "interactions": {}
+    },
+    "23780652": {
+      "suite": "extended",
+      "node": "f13r4n00",
+      "value_checks": 77900832,
+      "timed_events": 75600,
+      "launch_files": 144,
+      "timing": {
+        "active": {
+          "launches": 115,
+          "faster": 115,
+          "ties": 0,
+          "every_round_faster": 115,
+          "min_ratio": 0.9302592967583615,
+          "median_ratio": 0.9540364613495795,
+          "max_ratio": 0.9941085415492152
+        },
+        "equal_source": {
+          "launches": 5,
+          "faster": 1,
+          "ties": 4,
+          "every_round_faster": 0,
+          "min_ratio": 0.9999687509765319,
+          "median_ratio": 1.0,
+          "max_ratio": 1.0
+        }
+      },
+      "interactions": {}
+    },
+    "23780683": {
+      "suite": "layouts",
+      "node": "f04r1n12",
+      "value_checks": 39960096,
+      "timed_events": 90720,
+      "launch_files": 192,
+      "timing": {
+        "active": {
+          "launches": 51,
+          "faster": 51,
+          "ties": 0,
+          "every_round_faster": 51,
+          "min_ratio": 0.9447281182736571,
+          "median_ratio": 0.9579924143030939,
+          "max_ratio": 0.9880241761943077
+        },
+        "equal_source": {
+          "launches": 93,
+          "faster": 14,
+          "ties": 66,
+          "every_round_faster": 0,
+          "min_ratio": 0.9431831632773845,
+          "median_ratio": 1.0,
+          "max_ratio": 1.0231654641538572
+        }
+      },
+      "interactions": {}
+    },
+    "23781789": {
+      "suite": "interactions",
+      "node": "f04r1n12",
+      "value_checks": 24619680,
+      "timed_events": 45360,
+      "launch_files": 96,
+      "timing": {
+        "init/packing0": {
+          "launches": 6,
+          "faster": 4,
+          "ties": 0,
+          "every_round_faster": 4,
+          "min_ratio": 0.9709871618191049,
+          "median_ratio": 0.9933725152272606,
+          "max_ratio": 1.0024419651714718
+        },
+        "init/packing1": {
+          "launches": 6,
+          "faster": 4,
+          "ties": 0,
+          "every_round_faster": 4,
+          "min_ratio": 0.9637227353485969,
+          "median_ratio": 0.9942510630039756,
+          "max_ratio": 1.0155236816998432
+        },
+        "microtile/packing0": {
+          "launches": 12,
+          "faster": 12,
+          "ties": 0,
+          "every_round_faster": 12,
+          "min_ratio": 0.8816927279016233,
+          "median_ratio": 0.9051832603750316,
+          "max_ratio": 0.9131752774087312
+        },
+        "microtile/packing1": {
+          "launches": 12,
+          "faster": 12,
+          "ties": 0,
+          "every_round_faster": 12,
+          "min_ratio": 0.859113758393366,
+          "median_ratio": 0.8810769645273384,
+          "max_ratio": 0.8996789574666135
+        },
+        "reuse/packing0": {
+          "launches": 3,
+          "faster": 3,
+          "ties": 0,
+          "every_round_faster": 2,
+          "min_ratio": 0.9881622449206009,
+          "median_ratio": 0.9906315058986814,
+          "max_ratio": 0.9999962053080151
+        },
+        "reuse/packing1": {
+          "launches": 3,
+          "faster": 2,
+          "ties": 1,
+          "every_round_faster": 2,
+          "min_ratio": 0.9903903182456325,
+          "median_ratio": 0.9911746610942571,
+          "max_ratio": 1.0
+        },
+        "staging/packing0": {
+          "launches": 6,
+          "faster": 6,
+          "ties": 0,
+          "every_round_faster": 6,
+          "min_ratio": 0.15575666729365956,
+          "median_ratio": 0.23678565599019996,
+          "max_ratio": 0.259974509586612
+        },
+        "staging/packing1": {
+          "launches": 6,
+          "faster": 6,
+          "ties": 0,
+          "every_round_faster": 6,
+          "min_ratio": 0.1492810284016716,
+          "median_ratio": 0.22838605881810864,
+          "max_ratio": 0.2518446928987344
+        },
+        "store/packing0": {
+          "launches": 6,
+          "faster": 6,
+          "ties": 0,
+          "every_round_faster": 6,
+          "min_ratio": 0.6991634967749798,
+          "median_ratio": 0.8057386614254793,
+          "max_ratio": 0.8429188349813594
+        },
+        "store/packing1": {
+          "launches": 6,
+          "faster": 6,
+          "ties": 0,
+          "every_round_faster": 6,
+          "min_ratio": 0.6857957551357119,
+          "median_ratio": 0.8012257401720059,
+          "max_ratio": 0.8457363609395647
+        },
+        "unroll/packing0": {
+          "launches": 3,
+          "faster": 3,
+          "ties": 0,
+          "every_round_faster": 3,
+          "min_ratio": 0.9571475970495904,
+          "median_ratio": 0.9589255678389379,
+          "max_ratio": 0.9710471288402767
+        },
+        "unroll/packing1": {
+          "launches": 3,
+          "faster": 3,
+          "ties": 0,
+          "every_round_faster": 3,
+          "min_ratio": 0.9200814945798417,
+          "median_ratio": 0.920407850743983,
+          "max_ratio": 0.9357193123554841
+        }
+      },
+      "interactions": {
+        "init": [
+          {
+            "case": "16x32x64-NN-f16-no-init-init",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 1.0024419651714718,
+            "packing_on": 1.0155236816998432,
+            "ratio_of_ratios": 1.0130498492510076
+          },
+          {
+            "case": "16x32x64-NN-f16-no-init-init",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9709871618191049,
+            "packing_on": 0.9637227353485969,
+            "ratio_of_ratios": 0.9925185143983795
+          },
+          {
+            "case": "16x32x64-NN-f16-no-init-init",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 1.002410767591424,
+            "packing_on": 1.0153646708599415,
+            "ratio_of_ratios": 1.012922749522776
+          },
+          {
+            "case": "16x32x64-TT-f16-no-init-init",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9927186122888587,
+            "packing_on": 0.9923372870803467,
+            "ratio_of_ratios": 0.9996158778491795
+          },
+          {
+            "case": "16x32x64-TT-f16-no-init-init",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.992424421770318,
+            "packing_on": 0.9960318444483024,
+            "ratio_of_ratios": 1.0036349595987868
+          },
+          {
+            "case": "16x32x64-TT-f16-no-init-init",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9940264181656624,
+            "packing_on": 0.9924702815596489,
+            "ratio_of_ratios": 0.998434511822246
+          }
+        ],
+        "microtile": [
+          {
+            "case": "16x32x32-NN-f16-tile-microtile",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.8980852674976261,
+            "packing_on": 0.8786600132090703,
+            "ratio_of_ratios": 0.9783703675012049
+          },
+          {
+            "case": "16x32x32-NN-f16-tile-microtile",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9123883612469553,
+            "packing_on": 0.8926400950902015,
+            "ratio_of_ratios": 0.9783554164042996
+          },
+          {
+            "case": "16x32x32-NN-f16-tile-microtile",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9001823372759771,
+            "packing_on": 0.8774333969674494,
+            "ratio_of_ratios": 0.9747285195826351
+          },
+          {
+            "case": "16x32x32-NT-f16-tile-microtile",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9053266108652507,
+            "packing_on": 0.8795085464722271,
+            "ratio_of_ratios": 0.971482044067667
+          },
+          {
+            "case": "16x32x32-NT-f16-tile-microtile",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9109808794347286,
+            "packing_on": 0.8885563148284106,
+            "ratio_of_ratios": 0.9753841544728878
+          },
+          {
+            "case": "16x32x32-NT-f16-tile-microtile",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9060799158523012,
+            "packing_on": 0.8807171879077049,
+            "ratio_of_ratios": 0.9720082881202163
+          },
+          {
+            "case": "16x32x32-TN-f16-tile-microtile",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.8829082795518342,
+            "packing_on": 0.859113758393366,
+            "ratio_of_ratios": 0.9730498380074697
+          },
+          {
+            "case": "16x32x32-TN-f16-tile-microtile",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9131752774087312,
+            "packing_on": 0.8996789574666135,
+            "ratio_of_ratios": 0.9852204497033522
+          },
+          {
+            "case": "16x32x32-TN-f16-tile-microtile",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.8816927279016233,
+            "packing_on": 0.8615896298823128,
+            "ratio_of_ratios": 0.9771994285728604
+          },
+          {
+            "case": "16x32x32-TT-f16-tile-microtile",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9042980432367769,
+            "packing_on": 0.88222599236546,
+            "ratio_of_ratios": 0.9755920616699403
+          },
+          {
+            "case": "16x32x32-TT-f16-tile-microtile",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9117663278248561,
+            "packing_on": 0.8985093561687282,
+            "ratio_of_ratios": 0.9854601214680144
+          },
+          {
+            "case": "16x32x32-TT-f16-tile-microtile",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9050399098848124,
+            "packing_on": 0.881436741146972,
+            "ratio_of_ratios": 0.9739203006629349
+          }
+        ],
+        "reuse": [
+          {
+            "case": "reuse-off-reuse",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9906315058986814,
+            "packing_on": 0.9911746610942571,
+            "ratio_of_ratios": 1.0005482918646758
+          },
+          {
+            "case": "reuse-off-reuse",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9999962053080151,
+            "packing_on": 1.0,
+            "ratio_of_ratios": 1.0000037947063847
+          },
+          {
+            "case": "reuse-off-reuse",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9881622449206009,
+            "packing_on": 0.9903903182456325,
+            "ratio_of_ratios": 1.00225476467704
+          }
+        ],
+        "staging": [
+          {
+            "case": "16x32x64-NN-f16-no-staging-staging",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.259974509586612,
+            "packing_on": 0.2518446928987344,
+            "ratio_of_ratios": 0.968728408408944
+          },
+          {
+            "case": "16x32x64-NN-f16-no-staging-staging",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.15575666729365956,
+            "packing_on": 0.1492810284016716,
+            "ratio_of_ratios": 0.9584246440007672
+          },
+          {
+            "case": "16x32x64-NN-f16-no-staging-staging",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.24077990302946692,
+            "packing_on": 0.23316653466110712,
+            "ratio_of_ratios": 0.9683803827787568
+          },
+          {
+            "case": "16x32x64-TT-f16-no-staging-staging",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.24410541432754537,
+            "packing_on": 0.23481448743228847,
+            "ratio_of_ratios": 0.9619388741505334
+          },
+          {
+            "case": "16x32x64-TT-f16-no-staging-staging",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.1591396056841798,
+            "packing_on": 0.15344591232261373,
+            "ratio_of_ratios": 0.9642220216828645
+          },
+          {
+            "case": "16x32x64-TT-f16-no-staging-staging",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.23279140895093303,
+            "packing_on": 0.22360558297511013,
+            "ratio_of_ratios": 0.9605405284618598
+          }
+        ],
+        "store": [
+          {
+            "case": "16x32x64-NN-f16-no-store-store",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.8429188349813594,
+            "packing_on": 0.8457363609395647,
+            "ratio_of_ratios": 1.0033425827508855
+          },
+          {
+            "case": "16x32x64-NN-f16-no-store-store",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.6991634967749798,
+            "packing_on": 0.6857957551357119,
+            "ratio_of_ratios": 0.9808803781934711
+          },
+          {
+            "case": "16x32x64-NN-f16-no-store-store",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.8224188388184817,
+            "packing_on": 0.8234717652174477,
+            "ratio_of_ratios": 1.0012802800097316
+          },
+          {
+            "case": "16x32x64-TT-f16-no-store-store",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.8147382705751263,
+            "packing_on": 0.8108657036127583,
+            "ratio_of_ratios": 0.9952468576692313
+          },
+          {
+            "case": "16x32x64-TT-f16-no-store-store",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.7158518467922338,
+            "packing_on": 0.7080383981382721,
+            "ratio_of_ratios": 0.9890851037278535
+          },
+          {
+            "case": "16x32x64-TT-f16-no-store-store",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.7967390522758323,
+            "packing_on": 0.7915857767312534,
+            "ratio_of_ratios": 0.9935320409739439
+          }
+        ],
+        "unroll": [
+          {
+            "case": "16x32x32-NN-f16-no-unroll-unroll",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9589255678389379,
+            "packing_on": 0.9200814945798417,
+            "ratio_of_ratios": 0.9594920872256683
+          },
+          {
+            "case": "16x32x32-NN-f16-no-unroll-unroll",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9710471288402767,
+            "packing_on": 0.9357193123554841,
+            "ratio_of_ratios": 0.9636188446105756
+          },
+          {
+            "case": "16x32x32-NN-f16-no-unroll-unroll",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9571475970495904,
+            "packing_on": 0.920407850743983,
+            "ratio_of_ratios": 0.9616153805130392
+          }
+        ]
+      }
+    },
+    "23781790": {
+      "suite": "interactions",
+      "node": "f13r4n00",
+      "value_checks": 24619680,
+      "timed_events": 45360,
+      "launch_files": 96,
+      "timing": {
+        "init/packing0": {
+          "launches": 6,
+          "faster": 4,
+          "ties": 0,
+          "every_round_faster": 4,
+          "min_ratio": 0.9729615598079197,
+          "median_ratio": 0.9927925157517492,
+          "max_ratio": 1.0024359979598516
+        },
+        "init/packing1": {
+          "launches": 6,
+          "faster": 4,
+          "ties": 0,
+          "every_round_faster": 4,
+          "min_ratio": 0.9637836070521365,
+          "median_ratio": 0.9958212262470352,
+          "max_ratio": 1.0154834963670234
+        },
+        "microtile/packing0": {
+          "launches": 12,
+          "faster": 12,
+          "ties": 0,
+          "every_round_faster": 12,
+          "min_ratio": 0.8833679883367989,
+          "median_ratio": 0.905921358212332,
+          "max_ratio": 0.9134174097981419
+        },
+        "microtile/packing1": {
+          "launches": 12,
+          "faster": 12,
+          "ties": 0,
+          "every_round_faster": 12,
+          "min_ratio": 0.8596525425793718,
+          "median_ratio": 0.8801660250173444,
+          "max_ratio": 0.8988114060378342
+        },
+        "reuse/packing0": {
+          "launches": 3,
+          "faster": 2,
+          "ties": 1,
+          "every_round_faster": 2,
+          "min_ratio": 0.9893556470509968,
+          "median_ratio": 0.9906544395584223,
+          "max_ratio": 1.0
+        },
+        "reuse/packing1": {
+          "launches": 3,
+          "faster": 3,
+          "ties": 0,
+          "every_round_faster": 2,
+          "min_ratio": 0.989820587861051,
+          "median_ratio": 0.9911943671030695,
+          "max_ratio": 0.9993896025122272
+        },
+        "staging/packing0": {
+          "launches": 6,
+          "faster": 6,
+          "ties": 0,
+          "every_round_faster": 6,
+          "min_ratio": 0.15582429156695554,
+          "median_ratio": 0.23701551210215377,
+          "max_ratio": 0.2604295884263173
+        },
+        "staging/packing1": {
+          "launches": 6,
+          "faster": 6,
+          "ties": 0,
+          "every_round_faster": 6,
+          "min_ratio": 0.14936193029490616,
+          "median_ratio": 0.22848650989509856,
+          "max_ratio": 0.2521627163717629
+        },
+        "store/packing0": {
+          "launches": 6,
+          "faster": 6,
+          "ties": 0,
+          "every_round_faster": 6,
+          "min_ratio": 0.6986102792462002,
+          "median_ratio": 0.8057368652938723,
+          "max_ratio": 0.8432344502510503
+        },
+        "store/packing1": {
+          "launches": 6,
+          "faster": 6,
+          "ties": 0,
+          "every_round_faster": 6,
+          "min_ratio": 0.6862458923918591,
+          "median_ratio": 0.8016320169585635,
+          "max_ratio": 0.846239659146657
+        },
+        "unroll/packing0": {
+          "launches": 3,
+          "faster": 3,
+          "ties": 0,
+          "every_round_faster": 3,
+          "min_ratio": 0.9590889919865035,
+          "median_ratio": 0.9592678394134568,
+          "max_ratio": 0.9710622563401793
+        },
+        "unroll/packing1": {
+          "launches": 3,
+          "faster": 3,
+          "ties": 0,
+          "every_round_faster": 3,
+          "min_ratio": 0.9222805874007899,
+          "median_ratio": 0.9226088948855681,
+          "max_ratio": 0.9357127067382086
+        }
+      },
+      "interactions": {
+        "init": [
+          {
+            "case": "16x32x64-NN-f16-no-init-init",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 1.0024359979598516,
+            "packing_on": 1.0154834963670234,
+            "ratio_of_ratios": 1.0130157919645004
+          },
+          {
+            "case": "16x32x64-NN-f16-no-init-init",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9729615598079197,
+            "packing_on": 0.9637836070521365,
+            "ratio_of_ratios": 0.9905669934610828
+          },
+          {
+            "case": "16x32x64-NN-f16-no-init-init",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 1.0024124906704461,
+            "packing_on": 1.0140561768156893,
+            "ratio_of_ratios": 1.0116156634655016
+          },
+          {
+            "case": "16x32x64-TT-f16-no-init-init",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9927362423673797,
+            "packing_on": 0.993622601500283,
+            "ratio_of_ratios": 1.00089284453924
+          },
+          {
+            "case": "16x32x64-TT-f16-no-init-init",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9924530081837692,
+            "packing_on": 0.9980198509937873,
+            "ratio_of_ratios": 1.0056091752094194
+          },
+          {
+            "case": "16x32x64-TT-f16-no-init-init",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9928487891361188,
+            "packing_on": 0.9924813796668311,
+            "ratio_of_ratios": 0.9996299441835373
+          }
+        ],
+        "microtile": [
+          {
+            "case": "16x32x32-NN-f16-tile-microtile",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9001943331493966,
+            "packing_on": 0.8791452449989036,
+            "ratio_of_ratios": 0.976617173230972
+          },
+          {
+            "case": "16x32x32-NN-f16-tile-microtile",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9096419562516471,
+            "packing_on": 0.8929513397805894,
+            "ratio_of_ratios": 0.9816514438935572
+          },
+          {
+            "case": "16x32x32-NN-f16-tile-microtile",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.900575990057599,
+            "packing_on": 0.8796024368340575,
+            "ratio_of_ratios": 0.9767109567042753
+          },
+          {
+            "case": "16x32x32-NT-f16-tile-microtile",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9072889316223512,
+            "packing_on": 0.8780030499237519,
+            "ratio_of_ratios": 0.9677215485851542
+          },
+          {
+            "case": "16x32x32-NT-f16-tile-microtile",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9112458858770016,
+            "packing_on": 0.888893059569836,
+            "ratio_of_ratios": 0.9754700387089783
+          },
+          {
+            "case": "16x32x32-NT-f16-tile-microtile",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9064350283862479,
+            "packing_on": 0.8792232865523131,
+            "ratio_of_ratios": 0.9699793796777904
+          },
+          {
+            "case": "16x32x32-TN-f16-tile-microtile",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.8833679883367989,
+            "packing_on": 0.8596525425793718,
+            "ratio_of_ratios": 0.973153378806404
+          },
+          {
+            "case": "16x32x32-TN-f16-tile-microtile",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9134174097981419,
+            "packing_on": 0.8972829062895338,
+            "ratio_of_ratios": 0.9823361112504154
+          },
+          {
+            "case": "16x32x32-TN-f16-tile-microtile",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.8840226702945475,
+            "packing_on": 0.8604684964027034,
+            "ratio_of_ratios": 0.9733556902064558
+          },
+          {
+            "case": "16x32x32-TT-f16-tile-microtile",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9046715789985652,
+            "packing_on": 0.8807296132006313,
+            "ratio_of_ratios": 0.9735351851945689
+          },
+          {
+            "case": "16x32x32-TT-f16-tile-microtile",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9120250728542365,
+            "packing_on": 0.8988114060378342,
+            "ratio_of_ratios": 0.9855117285591181
+          },
+          {
+            "case": "16x32x32-TT-f16-tile-microtile",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9054076880384161,
+            "packing_on": 0.8836320603535416,
+            "ratio_of_ratios": 0.9759493673705689
+          }
+        ],
+        "reuse": [
+          {
+            "case": "reuse-off-reuse",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9906544395584223,
+            "packing_on": 0.9911943671030695,
+            "ratio_of_ratios": 1.0005450210720177
+          },
+          {
+            "case": "reuse-off-reuse",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 1.0,
+            "packing_on": 0.9993896025122272,
+            "ratio_of_ratios": 0.9993896025122272
+          },
+          {
+            "case": "reuse-off-reuse",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9893556470509968,
+            "packing_on": 0.989820587861051,
+            "ratio_of_ratios": 1.0004699430497417
+          }
+        ],
+        "staging": [
+          {
+            "case": "16x32x64-NN-f16-no-staging-staging",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.2604295884263173,
+            "packing_on": 0.2521627163717629,
+            "ratio_of_ratios": 0.9682567863947098
+          },
+          {
+            "case": "16x32x64-NN-f16-no-staging-staging",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.15582429156695554,
+            "packing_on": 0.14936193029490616,
+            "ratio_of_ratios": 0.9585278957018547
+          },
+          {
+            "case": "16x32x64-NN-f16-no-staging-staging",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.24107058678483106,
+            "packing_on": 0.23311797098204864,
+            "ratio_of_ratios": 0.9670112562928277
+          },
+          {
+            "case": "16x32x64-TT-f16-no-staging-staging",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.24433816970313219,
+            "packing_on": 0.23506326225405608,
+            "ratio_of_ratios": 0.9620406935995919
+          },
+          {
+            "case": "16x32x64-TT-f16-no-staging-staging",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.15924903451890565,
+            "packing_on": 0.15346977459406377,
+            "ratio_of_ratios": 0.9637092937969695
+          },
+          {
+            "case": "16x32x64-TT-f16-no-staging-staging",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.23296043741947647,
+            "packing_on": 0.22385504880814847,
+            "ratio_of_ratios": 0.9609144423311133
+          }
+        ],
+        "store": [
+          {
+            "case": "16x32x64-NN-f16-no-store-store",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.8432344502510503,
+            "packing_on": 0.846239659146657,
+            "ratio_of_ratios": 1.003563906686583
+          },
+          {
+            "case": "16x32x64-NN-f16-no-store-store",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.6986102792462002,
+            "packing_on": 0.6862458923918591,
+            "ratio_of_ratios": 0.9823014530108514
+          },
+          {
+            "case": "16x32x64-NN-f16-no-store-store",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.8227817552891964,
+            "packing_on": 0.8246868597806073,
+            "ratio_of_ratios": 1.0023154432863441
+          },
+          {
+            "case": "16x32x64-TT-f16-no-store-store",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.8151077259511443,
+            "packing_on": 0.8112601339902505,
+            "ratio_of_ratios": 0.995279652200077
+          },
+          {
+            "case": "16x32x64-TT-f16-no-store-store",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.7175976057911206,
+            "packing_on": 0.7088596468095953,
+            "ratio_of_ratios": 0.9878233164227296
+          },
+          {
+            "case": "16x32x64-TT-f16-no-store-store",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.7963660046366005,
+            "packing_on": 0.7920038999268764,
+            "ratio_of_ratios": 0.994522487544261
+          }
+        ],
+        "unroll": [
+          {
+            "case": "16x32x32-NN-f16-no-unroll-unroll",
+            "launch": "g3-64x1x1-tail-finite",
+            "packing_off": 0.9590889919865035,
+            "packing_on": 0.9222805874007899,
+            "ratio_of_ratios": 0.9616214919645
+          },
+          {
+            "case": "16x32x32-NN-f16-no-unroll-unroll",
+            "launch": "g96-128x1x1-full-finite",
+            "packing_off": 0.9710622563401793,
+            "packing_on": 0.9357127067382086,
+            "ratio_of_ratios": 0.9635970306011079
+          },
+          {
+            "case": "16x32x32-NN-f16-no-unroll-unroll",
+            "launch": "g96-64x1x1-full-finite",
+            "packing_off": 0.9592678394134568,
+            "packing_on": 0.9226088948855681,
+            "ratio_of_ratios": 0.961784453703458
+          }
+        ]
+      }
+    }
+  },
+  "pooled_active": {
+    "launches": 238,
+    "faster": 238,
+    "ties": 0,
+    "every_round_faster": 238,
+    "min_ratio": 0.9302592967583615,
+    "median_ratio": 0.9565751047475376,
+    "max_ratio": 0.9941085415492152
+  },
+  "factorial": {
+    "23783377": {
+      "suite": "factorial",
+      "node": "f04r1n12",
+      "value_checks": 28830840,
+      "timed_events": 34560,
+      "launch_files": 24,
+      "timing": [
+        {
+          "case": "16x32x32-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9613328948935226,
+          "packing_init_on": 0.950622231833024,
+          "init_packing_off": 1.0085551191767301,
+          "init_packing_on": 0.9977728905097297,
+          "ratio_of_ratios": 0.9893619000403235
+        },
+        {
+          "case": "16x32x32-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9571712480929311,
+          "packing_init_on": 0.959519136221652,
+          "init_packing_off": 1.006970062156085,
+          "init_packing_on": 1.0089448315041145,
+          "ratio_of_ratios": 1.0019923966461386
+        },
+        {
+          "case": "16x32x32-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9658074061786731,
+          "packing_init_on": 0.9586113972915986,
+          "init_packing_off": 0.9883529480186354,
+          "init_packing_on": 0.9871125083459098,
+          "ratio_of_ratios": 0.99351470660927
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9555096528163979,
+          "packing_init_on": 0.9559426501419814,
+          "init_packing_off": 1.0010615429526817,
+          "init_packing_on": 0.9994422272109975,
+          "ratio_of_ratios": 0.999447479367143
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9571123320606401,
+          "packing_init_on": 0.9570295418322889,
+          "init_packing_off": 0.9994434524506675,
+          "init_packing_on": 0.9977674091513508,
+          "ratio_of_ratios": 0.9983232992007047
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9742355564697944,
+          "packing_init_on": 0.9741523123421161,
+          "init_packing_off": 0.9967690390427646,
+          "init_packing_on": 0.9966942741449196,
+          "ratio_of_ratios": 0.9999148336665267
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9439414380976949,
+          "packing_init_on": 0.9577667735557777,
+          "init_packing_off": 1.0018082800176784,
+          "init_packing_on": 1.0153665842224582,
+          "ratio_of_ratios": 1.0138125994870437
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.943176708477016,
+          "packing_init_on": 0.9553459139955899,
+          "init_packing_off": 1.002429246791229,
+          "init_packing_on": 1.0153861871123975,
+          "ratio_of_ratios": 1.0129289318471826
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9592182228586685,
+          "packing_init_on": 0.9515712025181338,
+          "init_packing_off": 0.9709166970659677,
+          "init_packing_on": 0.9635939349855971,
+          "ratio_of_ratios": 0.991943226979657
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9627578783186835,
+          "packing_init_on": 0.9468573326389047,
+          "init_packing_off": 1.0042393930410136,
+          "init_packing_on": 0.9880426260548623,
+          "ratio_of_ratios": 0.9838786580171426
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9363221626880301,
+          "packing_init_on": 0.9459326736884195,
+          "init_packing_off": 0.9914592271823811,
+          "init_packing_on": 1.0018836092960721,
+          "ratio_of_ratios": 1.0095911532368804
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9543243143487039,
+          "packing_init_on": 0.9574557723629488,
+          "init_packing_off": 0.9938284106159818,
+          "init_packing_on": 0.9975078979981915,
+          "ratio_of_ratios": 1.0027427444277806
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9393605668605352,
+          "packing_init_on": 0.9390560360005619,
+          "init_packing_off": 1.0026796157736668,
+          "init_packing_on": 1.0021654179919468,
+          "ratio_of_ratios": 0.9997614151171388
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9394185903780489,
+          "packing_init_on": 0.9404149661264815,
+          "init_packing_off": 1.0038491903744582,
+          "init_packing_on": 1.004975443620856,
+          "ratio_of_ratios": 1.0011196403693012
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9445969403494104,
+          "packing_init_on": 0.9435604645209121,
+          "init_packing_off": 1.001287210929299,
+          "init_packing_on": 1.000852584183003,
+          "ratio_of_ratios": 0.9989320332352869
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9463722231728715,
+          "packing_init_on": 0.9515225071777251,
+          "init_packing_off": 0.9984984868480948,
+          "init_packing_on": 1.0038645660353596,
+          "ratio_of_ratios": 1.0055607704360152
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9460576764344124,
+          "packing_init_on": 0.9528119300573596,
+          "init_packing_off": 0.9974983258863055,
+          "init_packing_on": 1.0045211962165852,
+          "ratio_of_ratios": 1.0071299256717787
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9410855630441086,
+          "packing_init_on": 0.9591845504197344,
+          "init_packing_off": 0.9981215145289111,
+          "init_packing_on": 1.0173156228402283,
+          "ratio_of_ratios": 1.0192320318211237
+        }
+      ]
+    },
+    "23783378": {
+      "suite": "factorial",
+      "node": "f13r4n00",
+      "value_checks": 28830840,
+      "timed_events": 34560,
+      "launch_files": 24,
+      "timing": [
+        {
+          "case": "16x32x32-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9549796851498965,
+          "packing_init_on": 0.961613819025151,
+          "init_packing_off": 1.0032114950611524,
+          "init_packing_on": 1.0095521361957314,
+          "ratio_of_ratios": 1.0068713119291597
+        },
+        {
+          "case": "16x32x32-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9581969656742111,
+          "packing_init_on": 0.9829839610186217,
+          "init_packing_off": 0.9832879333763491,
+          "init_packing_on": 1.0087239917814563,
+          "ratio_of_ratios": 1.0258683726055453
+        },
+        {
+          "case": "16x32x32-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9680818902417531,
+          "packing_init_on": 0.9636971184587777,
+          "init_packing_off": 0.990999862660731,
+          "init_packing_on": 0.9864867718164735,
+          "ratio_of_ratios": 0.9962397934534959
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9523270910411141,
+          "packing_init_on": 0.9632770226206273,
+          "init_packing_off": 0.991453219732379,
+          "init_packing_on": 1.0022637505618484,
+          "ratio_of_ratios": 1.0108887146893424
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.95527877321135,
+          "packing_init_on": 0.9573699710824749,
+          "init_packing_off": 0.9978657341052679,
+          "init_packing_on": 1.0,
+          "ratio_of_ratios": 1.0021458054260357
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9735046649461732,
+          "packing_init_on": 0.9741938001439401,
+          "init_packing_off": 0.995192660091285,
+          "init_packing_on": 0.9958657639834723,
+          "ratio_of_ratios": 1.0007085543898149
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9405675842722923,
+          "packing_init_on": 0.9604593873314933,
+          "init_packing_off": 0.9981802036761356,
+          "init_packing_on": 1.0193439889168563,
+          "ratio_of_ratios": 1.021525174464913
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9439102378138656,
+          "packing_init_on": 0.9560543025898078,
+          "init_packing_off": 1.0024139520134636,
+          "init_packing_on": 1.0153253647079326,
+          "ratio_of_ratios": 1.0129038764964016
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9594992486217603,
+          "packing_init_on": 0.9504468588930892,
+          "init_packing_off": 0.9720099592652376,
+          "init_packing_on": 0.9638136930368737,
+          "ratio_of_ratios": 0.990509549426288
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9496376006112424,
+          "packing_init_on": 0.9501502704840081,
+          "init_packing_off": 0.9916119290155592,
+          "init_packing_on": 0.9933634180354293,
+          "ratio_of_ratios": 1.0008148802708585
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9511331414362698,
+          "packing_init_on": 0.9499392999258109,
+          "init_packing_off": 0.9928609959029542,
+          "init_packing_on": 0.9921684326147593,
+          "ratio_of_ratios": 0.999011285748807
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9541297726029434,
+          "packing_init_on": 0.9580531452452155,
+          "init_packing_off": 0.9924315818830087,
+          "init_packing_on": 0.9965439784161088,
+          "ratio_of_ratios": 1.004607848494695
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9385777034817289,
+          "packing_init_on": 0.9390458731694252,
+          "init_packing_off": 1.0029645482745235,
+          "init_packing_on": 1.0034533791709874,
+          "ratio_of_ratios": 1.0004019285159913
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9387531380869998,
+          "packing_init_on": 0.9392996057029898,
+          "init_packing_off": 1.0033124084199583,
+          "init_packing_on": 1.0037224928048532,
+          "ratio_of_ratios": 1.0004114872764673
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9437632562367437,
+          "packing_init_on": 0.9462097737813152,
+          "init_packing_off": 0.9980601747856199,
+          "init_packing_on": 1.0005126174525376,
+          "ratio_of_ratios": 1.0026089053462075
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9440901499635996,
+          "packing_init_on": 0.9531142675628093,
+          "init_packing_off": 0.9962603623620525,
+          "init_packing_on": 1.0059417071095038,
+          "ratio_of_ratios": 1.0097164270312051
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9457959521342107,
+          "packing_init_on": 0.9528949991700855,
+          "init_packing_off": 0.9974928814725611,
+          "init_packing_on": 1.0049066689692712,
+          "ratio_of_ratios": 1.0075305198861573
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.939982410859121,
+          "packing_init_on": 0.9582960672580878,
+          "init_packing_off": 0.9968770141399026,
+          "init_packing_on": 1.0165664848883438,
+          "ratio_of_ratios": 1.019593724578195
+        }
+      ]
+    },
+    "23783439": {
+      "suite": "exact-probe",
+      "node": "f04r1n12",
+      "value_checks": 28830840,
+      "timed_events": 34560,
+      "launch_files": 24,
+      "timing": [
+        {
+          "case": "16x32x32-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.8051377104467226,
+          "packing_init_on": 0.8004231219897483,
+          "init_packing_off": 1.004282540617221,
+          "init_packing_on": 0.9960219034428999,
+          "ratio_of_ratios": 0.9930879175748661
+        },
+        {
+          "case": "16x32x32-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.802781715683444,
+          "packing_init_on": 0.7964753046249298,
+          "init_packing_off": 1.004282540617221,
+          "init_packing_on": 0.9959994619165495,
+          "ratio_of_ratios": 0.9917522426551587
+        },
+        {
+          "case": "16x32x32-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.8646892597099894,
+          "packing_init_on": 0.8668909191161089,
+          "init_packing_off": 0.9933666200942733,
+          "init_packing_on": 0.9961759856379796,
+          "ratio_of_ratios": 1.0028023178366596
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.8015207782956322,
+          "packing_init_on": 0.7907573912113053,
+          "init_packing_off": 1.003230601424752,
+          "init_packing_on": 0.9892163594587533,
+          "ratio_of_ratios": 0.987384996845633
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.8110571932237283,
+          "packing_init_on": 0.8091192608099484,
+          "init_packing_off": 0.9984023525026037,
+          "init_packing_on": 0.9960318444480312,
+          "ratio_of_ratios": 0.9973796351134132
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.8848613992472373,
+          "packing_init_on": 0.8522041626540359,
+          "init_packing_off": 1.0289849989714814,
+          "init_packing_on": 0.9899975883910697,
+          "ratio_of_ratios": 0.9621107696444755
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.763752740997685,
+          "packing_init_on": 0.7630650180172529,
+          "init_packing_off": 1.0036667501251284,
+          "init_packing_on": 1.0023998284120208,
+          "ratio_of_ratios": 0.9987440488076957
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.7563462134322831,
+          "packing_init_on": 0.7575428597276881,
+          "init_packing_off": 1.0018106969317637,
+          "init_packing_on": 1.0031973801928884,
+          "ratio_of_ratios": 1.0015862438060281
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.8162675042251817,
+          "packing_init_on": 0.838663412760393,
+          "init_packing_off": 0.97036296444478,
+          "init_packing_on": 0.9976553996089543,
+          "ratio_of_ratios": 1.0269238442620732
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.7804355097696833,
+          "packing_init_on": 0.7669091523937914,
+          "init_packing_off": 1.0054478182244653,
+          "init_packing_on": 0.9879681932624285,
+          "ratio_of_ratios": 0.9824559488159847
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.7720649339480172,
+          "packing_init_on": 0.7724269422043357,
+          "init_packing_off": 0.992834805808706,
+          "init_packing_on": 0.9937937248809392,
+          "ratio_of_ratios": 1.0005848881318773
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.8488980905014937,
+          "packing_init_on": 0.8449676817753295,
+          "init_packing_off": 0.9928976459219219,
+          "init_packing_on": 0.98770408264139,
+          "ratio_of_ratios": 0.9947874990522997
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.6999262403587089,
+          "packing_init_on": 0.6955303818541254,
+          "init_packing_off": 1.0042667589278738,
+          "init_packing_on": 0.9981437265075936,
+          "ratio_of_ratios": 0.9937183404265326
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.7002765393911018,
+          "packing_init_on": 0.6990534751344804,
+          "init_packing_off": 1.0034107280846132,
+          "init_packing_on": 1.0015785065383618,
+          "ratio_of_ratios": 0.9981875918392753
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.7890996510067025,
+          "packing_init_on": 0.7883800251184299,
+          "init_packing_off": 1.0,
+          "init_packing_on": 0.998766474855284,
+          "ratio_of_ratios": 0.9987654612749246
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.7102696607446828,
+          "packing_init_on": 0.7118566586730701,
+          "init_packing_off": 0.9970021022168893,
+          "init_packing_on": 0.9992075046561342,
+          "ratio_of_ratios": 1.0021589792570706
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.7108059473716061,
+          "packing_init_on": 0.7121545689961433,
+          "init_packing_off": 0.9973018192798697,
+          "init_packing_on": 0.9989539954106549,
+          "ratio_of_ratios": 1.0018407482529188
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.795241170139908,
+          "packing_init_on": 0.793527714218842,
+          "init_packing_off": 0.9971787472240246,
+          "init_packing_on": 0.9948770422854822,
+          "ratio_of_ratios": 0.9980025649894302
+        }
+      ]
+    },
+    "23783664": {
+      "suite": "grouped-probe",
+      "node": "f04r1n12",
+      "value_checks": 28830840,
+      "timed_events": 34560,
+      "launch_files": 24,
+      "timing": [
+        {
+          "case": "16x32x32-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9438392591992657,
+          "packing_init_on": 0.9363063931157238,
+          "init_packing_off": 1.0042908937067159,
+          "init_packing_on": 0.9977045687459112,
+          "ratio_of_ratios": 0.992874784536108
+        },
+        {
+          "case": "16x32x32-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9470062267101919,
+          "packing_init_on": 0.942630151136751,
+          "init_packing_off": 0.9989801590399756,
+          "init_packing_on": 0.9903148288311747,
+          "ratio_of_ratios": 0.9948505766961298
+        },
+        {
+          "case": "16x32x32-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9459656676723845,
+          "packing_init_on": 0.9222055856528093,
+          "init_packing_off": 0.993538078085529,
+          "init_packing_on": 0.967632340778827,
+          "ratio_of_ratios": 0.9739625985689868
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9341777022902789,
+          "packing_init_on": 0.9385510182463388,
+          "init_packing_off": 1.0021197685836363,
+          "init_packing_on": 1.0051051616207773,
+          "ratio_of_ratios": 1.0029691072664977
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9401555433761323,
+          "packing_init_on": 0.9164004438204447,
+          "init_packing_off": 1.0052377252570284,
+          "init_packing_on": 0.9798782562468906,
+          "ratio_of_ratios": 0.9810561445846482
+        },
+        {
+          "case": "16x32x32-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9895344913096609,
+          "packing_init_on": 0.9369189300539331,
+          "init_packing_off": 1.0338429948924424,
+          "init_packing_on": 0.9796910470309024,
+          "ratio_of_ratios": 0.948428370672413
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.931500016424667,
+          "packing_init_on": 0.9345107662542437,
+          "init_packing_off": 1.0079466966818977,
+          "init_packing_on": 1.0111623409874353,
+          "ratio_of_ratios": 1.0031895945201277
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9272999812117485,
+          "packing_init_on": 0.9432703500375277,
+          "init_packing_off": 1.000600875507636,
+          "init_packing_on": 1.0172428603263126,
+          "ratio_of_ratios": 1.0169671151829365
+        },
+        {
+          "case": "16x32x64-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9436298450412282,
+          "packing_init_on": 0.9480591185170251,
+          "init_packing_off": 0.9709559394136453,
+          "init_packing_on": 0.9763400737602433,
+          "ratio_of_ratios": 1.0051794763367718
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9356064777155374,
+          "packing_init_on": 0.9308429561874507,
+          "init_packing_off": 0.993911808584111,
+          "init_packing_on": 0.9883043313630541,
+          "ratio_of_ratios": 0.9943570022611166
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9383971553209118,
+          "packing_init_on": 0.9324871834053111,
+          "init_packing_off": 0.9928311235758671,
+          "init_packing_on": 0.9872574192549117,
+          "ratio_of_ratios": 0.9934748067301244
+        },
+        {
+          "case": "16x32x64-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9466679364777029,
+          "packing_init_on": 0.9493273438546181,
+          "init_packing_off": 0.9933479487684579,
+          "init_packing_on": 0.9960005476245919,
+          "ratio_of_ratios": 1.0036604887296279
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9164361842029539,
+          "packing_init_on": 0.9069781552359004,
+          "init_packing_off": 1.0026837200372865,
+          "init_packing_on": 0.9928349123627271,
+          "ratio_of_ratios": 0.9896925844083702
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9163211254979808,
+          "packing_init_on": 0.9057675237484699,
+          "init_packing_off": 1.0034097280594168,
+          "init_packing_on": 0.9919512484968708,
+          "ratio_of_ratios": 0.9883833507910341
+        },
+        {
+          "case": "32x64x64-NN",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.937993696796646,
+          "packing_init_on": 0.9290891125981514,
+          "init_packing_off": 1.0022559099900885,
+          "init_packing_on": 0.9921015259381243,
+          "ratio_of_ratios": 0.9902126535593839
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g3-64-tail-finite",
+          "packing_init_off": 0.9229681592292381,
+          "packing_init_on": 0.9038686753237,
+          "init_packing_off": 0.997845487422796,
+          "init_packing_on": 0.9772570484351939,
+          "ratio_of_ratios": 0.9791964241848379
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g96-64-full-finite",
+          "packing_init_off": 0.9246579880630001,
+          "packing_init_on": 0.9047969896501793,
+          "init_packing_off": 1.0004643872985515,
+          "init_packing_on": 0.978775155623499,
+          "ratio_of_ratios": 0.9784031998513347
+        },
+        {
+          "case": "32x64x64-TT",
+          "launch": "g96-128-full-finite",
+          "packing_init_off": 0.9348179421661458,
+          "packing_init_on": 0.9265050544705075,
+          "init_packing_off": 0.9968672280302462,
+          "init_packing_on": 0.9879408375807099,
+          "ratio_of_ratios": 0.9910436059389964
+        }
+      ]
+    }
+  }
+}
