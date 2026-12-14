@@ -55,6 +55,9 @@ void init_triton_sycl_passes_memir(py::module &&m) {
   m.def("terminal_store_distribution", [](mlir::PassManager &pm) {
     pm.addPass(mlir::triton::sycl::createTerminalStoreDistributionPass());
   });
+  m.def("small_tile_store", [](mlir::PassManager &pm) {
+    pm.addPass(mlir::triton::sycl::createSmallTileStorePass());
+  });
   m.def("cooperative_load_staging", [](mlir::PassManager &pm) {
     pm.addPass(mlir::triton::sycl::createCooperativeLoadStagingPass());
   });

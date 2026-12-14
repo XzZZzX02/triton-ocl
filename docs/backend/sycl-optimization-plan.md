@@ -99,6 +99,16 @@ optimization is dedicated scalar/vector register tiling.
   an interaction with real LDS reuse. Staging now skips equal-typed local
   buffers with disjoint lifetimes. The guard preserves all 522 earlier
   variants and the original reuse decisions on the additional workloads.
+- The opt-in `sycl-small-tile-store` pass distributes a masked f32
+  writeback of 128–255 elements after a constant-seeded, widened f16
+  reduction with at least 64 updates and no preceding serial external
+  reads. All 326 active timed pairs had lower median duration (9.79%
+  median reduction), with one case effectively tied on longer repeats.
+  Ordered unroll and two-column tiling retained their benefits in 112
+  active comparisons. Input staging and initializer forwarding are
+  prerequisites on the tested frontend. The [report](
+  sycl-validation/small-tile-store/README.md) includes the 44 layouts,
+  failed broader rules, controls and independent replay instructions.
 
 ## Next Work
 

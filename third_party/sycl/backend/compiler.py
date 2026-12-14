@@ -49,6 +49,7 @@ class SYCLOptions:
     cooperative_load_staging: bool = False
     small_tile_staging: bool = False
     terminal_store_distribution: bool = False
+    small_tile_store: bool = False
     half_store_distribution: bool = False
     exact_half_widening: bool = False
 
@@ -167,6 +168,8 @@ class SYCLBackend(BaseBackend):
             sycl.passes.memir.vector_memory(pm)
         if opt.distribute_work and opt.terminal_store_distribution:
             sycl.passes.memir.terminal_store_distribution(pm)
+        if opt.distribute_work and opt.small_tile_store:
+            sycl.passes.memir.small_tile_store(pm)
         if opt.distribute_work and opt.half_store_distribution:
             sycl.passes.memir.half_store_distribution(pm)
         if opt.matmul_register_tiling and opt.matmul_register_tiling_2col:

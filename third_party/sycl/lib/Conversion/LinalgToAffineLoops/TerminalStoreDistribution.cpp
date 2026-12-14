@@ -48,11 +48,21 @@ static bool groupUniform(Value v, func::FuncOp function, DenseSet<Value> &known)
   return true;
 }
 
-static bool priorExternalWrite(affine::AffineForOp root) {
+static bool unsafePriorPhase(affine::AffineForOp root, bool requireParallelReads) {
   bool unsafe = false;
   for (Operation &phase : *root->getBlock()) {
     if (&phase == root.getOperation()) break;
+    // On short output copies the extra distribution barrier can cost more
+    // than it saves if a serial input phase dominates the kernel. Test the
+    // actual schedule, including loads that feed a later local transpose.
+    bool serial = requireParallelReads && !phase.hasAttr("sycl.distribute");
     phase.walk([&](Operation *op) {
+      if (serial) {
+        Value source;
+        if (auto l = dyn_cast<memref::LoadOp>(op)) source = l.getMemRef();
+        if (auto l = dyn_cast<affine::AffineLoadOp>(op)) source = l.getMemRef();
+        if (source && !source.getDefiningOp<memref::AllocOp>()) unsafe = true;
+      }
       Value target;
       if (auto s = dyn_cast<memref::StoreOp>(op)) target = s.getMemRef();
       if (auto s = dyn_cast<affine::AffineStoreOp>(op)) target = s.getMemRef();
@@ -229,9 +239,148 @@ static bool uniqueAddresses(const LinearForm &form,
   return !dimensions.empty();
 }
 
-static bool planStore(affine::AffineForOp root, bool half = false) {
-  StringRef marker = half ? "sycl.half_store_distribution"
-                          : "sycl.terminal_store_distribution";
+enum class StoreKind { Wide, Half, SmallTile };
+
+// Keep at least eight loop iterations even at the largest ordered-unroll
+// factor. Shorter scalar and two-column reductions both lost unroll gains
+// on gfx906. Use the original work, including before launch specialization.
+static bool hasLongWideningReduction(scf::ForOp producer) {
+  auto lower = getConstantIntValue(producer.getLowerBound());
+  auto upper = getConstantIntValue(producer.getUpperBound());
+  auto step = getConstantIntValue(producer.getStep());
+  if (!lower || *lower != 0 || !upper || *upper < 64 || !step ||
+      (*step != 1 && *step != 2 && *step != 4 && *step != 8) ||
+      *upper % *step)
+    return false;
+
+  // Check actual updates rather than trusting a schedule marker. Native
+  // f32 loads have a different unroll cost; keep that schedule unchanged.
+  auto widened = [&](Value operand) {
+    auto ext = operand.getDefiningOp<arith::ExtFOp>();
+    if (!ext || !ext.getIn().getType().isF16())
+      return false;
+    auto load = ext.getIn().getDefiningOp<memref::LoadOp>();
+    return load && load->getBlock() == producer.getBody() &&
+           load.getMemRef().getDefiningOp<memref::AllocOp>();
+  };
+  auto yield = cast<scf::YieldOp>(producer.getBody()->getTerminator());
+  for (auto [arg, value] :
+       llvm::zip(producer.getRegionIterArgs(), yield.getOperands())) {
+    Value carry = value;
+    for (int64_t i = 0; i < *step; ++i) {
+      auto add = carry.getDefiningOp<arith::AddFOp>();
+      if (!add || add->getBlock() != producer.getBody())
+        return false;
+      auto product = add.getRhs().getDefiningOp<arith::MulFOp>();
+      if (!product || !widened(product.getLhs()) || !widened(product.getRhs()))
+        return false;
+      carry = add.getLhs();
+    }
+    if (carry != arg)
+      return false;
+  }
+  return true;
+}
+
+// Distributing the short copy can erase the benefit of forwarding an LDS
+// fill. Select the copy only when all its cells come directly from the
+// same constant-seeded reduction. No fill, reload or recycled storage.
+static bool hasRegisterProducer(memref::LoadOp load, affine::AffineForOp copy) {
+  scf::ForOp producer;
+  DenseSet<Value> stored;
+  for (Operation *user : load.getMemRef().getUsers()) {
+    if (user == load || isa<memref::DeallocOp>(user))
+      continue;
+    auto store = dyn_cast<memref::StoreOp>(user);
+    if (!store || !defaultMemoryAttributes(store))
+      return false;
+    Value value = store.getValueToStore();
+    auto loop = value.getDefiningOp<scf::ForOp>();
+    if (!loop || (producer && producer != loop) ||
+        store->getBlock() != loop->getBlock() || !value.hasOneUse() ||
+        !stored.insert(value).second)
+      return false;
+    producer = loop;
+  }
+  if (!producer || stored.size() != producer.getNumResults() ||
+      !llvm::all_of(producer.getInitArgs(), [](Value seed) {
+        return seed.getDefiningOp<arith::ConstantOp>() && seed.getType().isF32();
+      }))
+    return false;
+  if (!hasLongWideningReduction(producer))
+    return false;
+  // Reconstruct the complete parallel domain from loop bounds and store
+  // indices. The two-column tiler partitions the last axis into halves.
+  unsigned lanes = producer.getNumResults();
+  if (lanes != 1 && lanes != 2)
+    return false;
+  auto shape = cast<MemRefType>(load.getMemRef().getType()).getShape();
+  SmallVector<Value> indices(shape.size());
+  Operation *phase = producer;
+  for (unsigned i = shape.size(); i-- > 0;) {
+    auto loop = dyn_cast<affine::AffineForOp>(phase->getParentOp());
+    int64_t factor = i + 1 == shape.size() ? lanes : 1;
+    if (!loop || !loop.hasConstantBounds() || loop.getConstantLowerBound() ||
+        loop.getStep() != 1 || loop.getNumResults() ||
+        !loop->hasAttr("sycl.parallel") || loop->hasAttr("sycl.reduction") ||
+        shape[i] % factor || loop.getConstantUpperBound() != shape[i] / factor)
+      return false;
+    indices[i] = loop.getInductionVar();
+    phase = loop;
+  }
+  if (phase->getBlock() != copy->getBlock() || !phase->isBeforeInBlock(copy))
+    return false;
+  for (unsigned i = 0; i < lanes; ++i) {
+    auto result = producer.getResult(i);
+    auto store = cast<memref::StoreOp>(*result.getUsers().begin());
+    auto address = store.getIndices();
+    if (lanes == 1)
+      return llvm::equal(address, indices);
+    auto apply = address.back().getDefiningOp<affine::AffineApplyOp>();
+    auto *ctx = copy.getContext();
+    auto expr = getAffineDimExpr(0, ctx) + i * (shape.back() / lanes);
+    if (!llvm::equal(address.drop_back(), ArrayRef<Value>(indices).drop_back()) ||
+        !apply || apply.getMapOperands().size() != 1 ||
+        apply.getMapOperands()[0] != indices.back() ||
+        apply.getAffineMap() != AffineMap::get(1, 0, expr))
+      return false;
+  }
+  return true;
+}
+
+// At most three full waves and a tail. Keep the short schedule specific
+// to masked f32 tile copies with a simple one-to-one LDS read.
+static bool smallTileCopy(memref::StoreOp store,
+                          ArrayRef<affine::AffineForOp> loops) {
+  auto load = store.getValueToStore().getDefiningOp<memref::LoadOp>();
+  auto mask = dyn_cast<scf::IfOp>(store->getParentOp());
+  auto inner = loops.back();
+  if (!load || !load.getType().isF32() || !load.getResult().hasOneUse() ||
+      load->getBlock() != inner.getBody() || !mask ||
+      mask->getBlock() != inner.getBody() || mask.getNumResults() ||
+      store->getBlock() != mask.thenBlock() ||
+      load.getIndices().size() != loops.size())
+    return false;
+  auto type = cast<MemRefType>(load.getMemRef().getType());
+  auto outer = loops.front();
+  if (type.getMemorySpace() || !hasRegisterProducer(load, outer))
+    return false;
+  for (unsigned i = 0; i < loops.size(); ++i) {
+    auto loop = loops[i];
+    if (loop->hasAttr("sycl.scalar_memory_volatile") ||
+        type.getDimSize(i) != loop.getConstantUpperBound() ||
+        load.getIndices()[i] != loop.getInductionVar())
+      return false;
+  }
+  return true;
+}
+
+static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide) {
+  bool half = kind == StoreKind::Half;
+  bool small = kind == StoreKind::SmallTile;
+  StringRef marker = small ? "sycl.small_tile_store" :
+                     half ? "sycl.half_store_distribution" :
+                            "sycl.terminal_store_distribution";
   // A previous scheduling marker is a request to re-prove, not a capability.
   // Later transformations may have changed the body or the address arithmetic.
   if (root->hasAttr(marker)) {
@@ -240,8 +389,7 @@ static bool planStore(affine::AffineForOp root, bool half = false) {
     root->removeAttr(marker);
   }
   auto function = dyn_cast<func::FuncOp>(root->getParentOp());
-  if (!function || root->hasAttr("sycl.distribute") ||
-      priorExternalWrite(root)) return false;
+  if (!function || root->hasAttr("sycl.distribute")) return false;
   // No later read/write can depend on which work-item performed this store.
   for (Operation *next = root->getNextNode(); next; next = next->getNextNode())
     if (!isa<memref::DeallocOp, func::ReturnOp>(next)) return false;
@@ -259,14 +407,16 @@ static bool planStore(affine::AffineForOp root, bool half = false) {
     if (ops.size() != 2 || !isa<affine::AffineForOp>(ops.front())) break;
     loop = cast<affine::AffineForOp>(&ops.front());
   }
-  if (total < 256) return false;
+  if (small ? (total < 128 || total >= 256 || loops.size() < 2) : total < 256)
+    return false;
+  if (unsafePriorPhase(root, small)) return false;
   bool legal = true;
   unsigned reads = 0;
   memref::StoreOp store;
   DenseSet<Value> uniform;
   auto localBuffer = [&](Value buffer) {
     auto alloc = buffer.getDefiningOp<memref::AllocOp>();
-    if (half && alloc)
+    if ((half || small) && alloc)
       for (Operation *user : buffer.getUsers())
         if (!isa<memref::LoadOp, memref::StoreOp, affine::AffineLoadOp,
                  affine::AffineStoreOp, memref::DeallocOp>(user))
@@ -309,7 +459,11 @@ static bool planStore(affine::AffineForOp root, bool half = false) {
       store.getIndices().size() != 1 || getConstantIntValue(store.getIndices()[0]) != std::optional<int64_t>(0) ||
       getConstantIntValue(view.getMixedStrides()[0]) != std::optional<int64_t>(1)) return false;
   Type element = store.getValueToStore().getType();
-  if (half) {
+  if (small) {
+    if (reads != 1 || !smallTileCopy(store, loops) ||
+        view.getType().getRank() != 1 || view.getType().getDimSize(0) != 1)
+      return false;
+  } else if (half) {
     // Preserve IEEE payload bits without conversion or arithmetic. The final
     // half-copy guard emits volatile uint16_t member accesses even under this
     // proven distributed schedule. No aggregate half-copy bypass is allowed.
@@ -350,6 +504,22 @@ static bool planStore(affine::AffineForOp root, bool half = false) {
   }
   return true;
 }
+struct SmallTileStorePass
+    : PassWrapper<SmallTileStorePass, OperationPass<ModuleOp>> {
+  MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(SmallTileStorePass)
+  StringRef getArgument() const final { return "sycl-small-tile-store"; }
+  StringRef getDescription() const final {
+    return "Distribute short masked f32 tile stores with unique addresses";
+  }
+  void getDependentDialects(DialectRegistry &registry) const override {
+    registry.insert<gpu::GPUDialect>();
+  }
+  void runOnOperation() override {
+    for (auto function : getOperation().getOps<func::FuncOp>())
+      for (auto loop : function.getOps<affine::AffineForOp>())
+        planStore(loop, StoreKind::SmallTile);
+  }
+};
 struct TerminalStoreDistributionPass
     : PassWrapper<TerminalStoreDistributionPass, OperationPass<ModuleOp>> {
   MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(TerminalStoreDistributionPass)
@@ -370,7 +540,13 @@ bool planTerminalStoreDistribution(affine::AffineForOp loop) {
   return planStore(loop);
 }
 bool planHalfStoreDistribution(affine::AffineForOp loop) {
-  return planStore(loop, true);
+  return planStore(loop, StoreKind::Half);
+}
+bool planSmallTileStore(affine::AffineForOp loop) {
+  return planStore(loop, StoreKind::SmallTile);
+}
+std::unique_ptr<OperationPass<ModuleOp>> createSmallTileStorePass() {
+  return std::make_unique<SmallTileStorePass>();
 }
 std::unique_ptr<OperationPass<ModuleOp>> createTerminalStoreDistributionPass() {
   return std::make_unique<TerminalStoreDistributionPass>();
