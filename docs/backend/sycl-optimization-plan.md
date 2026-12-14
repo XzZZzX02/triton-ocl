@@ -61,6 +61,14 @@ optimization is dedicated scalar/vector register tiling.
   in 59 active contexts improve. Fallback LLVM equality and the measured
   SSA-enabling exception are reported separately, including small timing
   losses on equal-code controls; see sycl-two-column-tiling-report.md.
+- The opt-in `sycl-matmul-microtile` pass reshapes a proven four-output
+  `1×4` tile to `2×2`, reducing loads and widenings per K step while
+  preserving ordered carries and parallel work. All 286 active timed
+  configurations improved across four completed dfcs jobs. Two further
+  jobs verify active interaction with staging, terminal stores, unroll,
+  initializer forwarding and real LDS reuse. See the [pass evidence](
+  sycl-validation/matmul-microtile/README.md) for the measured scope and
+  the unchanged fallbacks.
 
 ## Next Work
 
