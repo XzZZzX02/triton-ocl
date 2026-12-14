@@ -1,0 +1,575 @@
+[
+  {
+    "shape": [
+      256
+    ],
+    "mode": "direct",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "direct",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "lifted",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "lifted",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "group",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "group",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "and",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "and",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "or",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "or",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "if",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "if",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "direct",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "direct",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "lifted",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "lifted",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "group",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "group",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "and",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "and",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "or",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "or",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "if",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      16,
+      16
+    ],
+    "mode": "if",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "direct",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "direct",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "lifted",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "lifted",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "group",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "group",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "and",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "and",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "or",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "or",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "if",
+    "reuse": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      2,
+      8,
+      32
+    ],
+    "mode": "if",
+    "reuse": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "direct",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "direct",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "thread",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "thread",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "memory",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "memory",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "div",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "div",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "overflow",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "overflow",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "varying",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "varying",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "none",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      128
+    ],
+    "mode": "none",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "direct",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "direct",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "thread",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "thread",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "memory",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "memory",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "div",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "div",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "overflow",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "overflow",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "varying",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "varying",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "none",
+    "distributed": false,
+    "status": "PASS"
+  },
+  {
+    "shape": [
+      256
+    ],
+    "mode": "none",
+    "distributed": true,
+    "status": "PASS"
+  },
+  {
+    "case": "reprove_distribution",
+    "status": "PASS"
+  },
+  {
+    "case": "function_growth_budget",
+    "guards": 51,
+    "status": "PASS"
+  },
+  {
+    "case": "call_in_phase",
+    "status": "PASS"
+  },
+  {
+    "case": "private_function",
+    "status": "PASS"
+  },
+  {
+    "case": "called_function",
+    "status": "PASS"
+  },
+  {
+    "case": "cache_default",
+    "status": "PASS"
+  }
+]

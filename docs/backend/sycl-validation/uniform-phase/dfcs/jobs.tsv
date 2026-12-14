@@ -1,0 +1,4 @@
+23400710	small	--kind masked --block 512 --n 16381 --plans base full --blocks 64 128 8x8 3x5 --rounds 3 --repeats 31
+23400711	large	--kind masked --block 1024 --n 1048559 --plans base full no_reuse no_fusion no_staging --blocks 64 128 --rounds 3 --repeats 31
+23400723	smoke	masked n=1021
+23400774	pairs	precompiled paired device executable matrix

@@ -1,0 +1,37 @@
+python: /home/runner/work/triton/triton/llvm-project/mlir/lib/Transforms/Utils/GreedyPatternRewriteDriver.cpp:905: llvm::LogicalResult mlir::applyPatternsGreedily(mlir::Region &, const mlir::FrozenRewritePatternSet &, mlir::GreedyRewriteConfig, bool *): Assertion `region.getParentOp()->hasTrait<OpTrait::IsIsolatedFromAbove>() && "patterns can only be applied to operations IsolatedFromAbove"' failed.
+module {
+  func.func @uniform(%arg0: i1, %arg1: f32, %arg2: f32, %arg3: index, %arg4: index, %arg5: memref<1xi1>) {
+    %c0 = arith.constant 0 : index
+    %alloc = memref.alloc() : memref<256xf32>
+    affine.for %arg6 = 0 to 256 {
+      %0 = arith.mulf %arg1, %arg2 : f32
+      %1 = arith.select %arg0, %0, %arg1 : f32
+      affine.store %1, %alloc[%arg6] : memref<256xf32>
+    } {sycl.parallel}
+    return
+  }
+}
+
+{-#
+  external_resources: {
+    mlir_reproducer: {
+      pipeline: "builtin.module(sycl-work-distribution, sycl-uniform-phase-specialization)",
+      disable_threading: false,
+      verify_each: true
+    }
+  }
+#-}
+/public/home/dtune/zzx/triton/tmp/tmpt3h806x3.mlir:1:1: error: Failures have been detected while processing an MLIR pass pipeline
+/public/home/dtune/zzx/triton/tmp/tmpt3h806x3.mlir:1:1: note: Pipeline failed while executing [`(anonymous namespace)::UniformPhaseSpecializationPass` on 'builtin.module' operation]: reproducer generated at `std::errs, please share the reproducer above with Triton project.`
+DEBUG: Attempting to import triton.backends.sycl
+DEBUG: Successfully imported triton.backends.sycl
+Traceback (most recent call last):
+  File "/work1/dtune/zzx/triton/triton-ocl/python/test/sycl/uniform_phase_contracts.py", line 115, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/work1/dtune/zzx/triton/triton-ocl/python/test/sycl/uniform_phase_contracts.py", line 71, in main
+    off=run(text,order);on=run(text,order+[u])
+                           ^^^^^^^^^^^^^^^^^^^
+  File "/work1/dtune/zzx/triton/triton-ocl/python/test/sycl/uniform_phase_contracts.py", line 65, in run
+    pm.run(mod)
+RuntimeError: PassManager::run failed

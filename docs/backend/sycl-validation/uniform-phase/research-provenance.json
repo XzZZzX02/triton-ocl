@@ -1,0 +1,14 @@
+[
+  {
+    "name": "llvm-unswitch",
+    "url": "https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/Transforms/Scalar/SimpleLoopUnswitch.cpp",
+    "retrieved": "2026-11-09",
+    "sha256": "835ac23e8badebd1e9a83b52eb9478efde75fd5846db9406b4e56aae7d9e6d4d"
+  },
+  {
+    "name": "mlir-passes",
+    "url": "https://mlir.llvm.org/docs/Passes/",
+    "retrieved": "2026-11-09",
+    "sha256": "37d036ffcda74bfe32a19cf0691df04e8679e301d021965905f3c5b059d5b355"
+  }
+]

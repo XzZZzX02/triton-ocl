@@ -91,6 +91,12 @@ corrected arithmetic as the baseline.
 Further LDS layout work requires an instruction-aware model and its own
 correctness/profitability cycle, rather than transferring the rejected rule.
 
+Work-group uniform phase specialization was withdrawn after a two-node dfcs
+experiment. The second job did not reproduce the 19–25% pilot gain, and an
+active retest case regressed in all five rounds. See
+[uniform-phase evidence](sycl-validation/uniform-phase/README.md) for exact
+sources, JIT LLVM and all 73,320 device events.
+
 The 8x16x16 f16 tiling regression is handled by the output-parallelism gate:
 require at least 64 distributed output points after the four-column tile.
 The follow-up reruns small and active layouts plus initializer/unroll

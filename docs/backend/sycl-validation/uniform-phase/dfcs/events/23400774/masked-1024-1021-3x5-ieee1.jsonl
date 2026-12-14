@@ -1,0 +1,4 @@
+{"flag":0,"round":0,"enabled":0,"n":1021,"tile":1024,"grid":1,"local":[3,5],"special":1,"elements_checked":1028,"samples_ns":[25761,25760,24641,25600,24481,24961,25761,24801,24641,25440,24961]}
+{"flag":0,"round":0,"enabled":1,"n":1021,"tile":1024,"grid":1,"local":[3,5],"special":1,"elements_checked":1028,"samples_ns":[24961,26081,25281,25281,25921,25121,25600,25281,24641,25761,24961]}
+{"flag":1,"round":0,"enabled":0,"n":1021,"tile":1024,"grid":1,"local":[3,5],"special":1,"elements_checked":1028,"samples_ns":[56161,56162,60002,56002,56162,56322,55682,56642,55682,56002,56802]}
+{"flag":1,"round":0,"enabled":1,"n":1021,"tile":1024,"grid":1,"local":[3,5],"special":1,"elements_checked":1028,"samples_ns":[56162,55682,56002,56482,56161,56802,55682,60162,56002,55362,56002]}

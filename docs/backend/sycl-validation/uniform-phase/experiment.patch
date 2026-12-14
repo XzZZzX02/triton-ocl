@@ -1,0 +1,528 @@
+diff --git a/third_party/sycl/backend/compiler.py b/third_party/sycl/backend/compiler.py
+index c6cdea4b..da3047c1 100644
+--- a/third_party/sycl/backend/compiler.py
++++ b/third_party/sycl/backend/compiler.py
+@@ -42,6 +42,7 @@ class SYCLOptions:
+     register_accumulator: bool = False
+     matmul_register_tiling: bool = False
+     matmul_register_tiling_2col: bool = False
++    uniform_phase_specialization: bool = False
+     reduction_unroll: int = 1
+     accumulator_init_forwarding: bool = False
+     distribute_work: bool = True
+@@ -169,6 +170,9 @@ class SYCLBackend(BaseBackend):
+                 # opportunity, including a K=16 reduction.
+                 sycl.passes.memir.ordered_reduction_unroll(pm, opt.reduction_unroll)
+                 passes.common.add_cse(pm)
++        if opt.uniform_phase_specialization:
++            # Late versioning keeps the chosen schedules and reuse slots.
++            sycl.passes.memir.uniform_phase_specialization(pm)
+         sycl.passes.memir.fp_contract_guard(pm)
+         sycl.passes.memir.serial_half_copy_guard(pm)
+         pm.run(mod)
+diff --git a/third_party/sycl/include/Conversion/LinalgToAffineLoops/Passes.h b/third_party/sycl/include/Conversion/LinalgToAffineLoops/Passes.h
+index f09cf302..2ea6be4e 100644
+--- a/third_party/sycl/include/Conversion/LinalgToAffineLoops/Passes.h
++++ b/third_party/sycl/include/Conversion/LinalgToAffineLoops/Passes.h
+@@ -17,6 +17,7 @@ namespace triton::sycl {
+ std::unique_ptr<OperationPass<ModuleOp>> createLinalgToAffineLoopsPass();
+ std::unique_ptr<OperationPass<ModuleOp>> createLocalMemoryReusePass();
+ std::unique_ptr<OperationPass<ModuleOp>> createFPContractGuardPass();
++std::unique_ptr<OperationPass<ModuleOp>> createUniformPhaseSpecializationPass();
+ std::unique_ptr<OperationPass<ModuleOp>> createElementwiseFusionPass();
+ std::unique_ptr<OperationPass<ModuleOp>> createGroupReductionPass();
+ std::unique_ptr<OperationPass<ModuleOp>> createRegisterAccumulatorPass();
+diff --git a/third_party/sycl/lib/Conversion/LinalgToAffineLoops/CMakeLists.txt b/third_party/sycl/lib/Conversion/LinalgToAffineLoops/CMakeLists.txt
+index 4aa517ba..1e007261 100644
+--- a/third_party/sycl/lib/Conversion/LinalgToAffineLoops/CMakeLists.txt
++++ b/third_party/sycl/lib/Conversion/LinalgToAffineLoops/CMakeLists.txt
+@@ -3,6 +3,7 @@ add_triton_library(LinalgToAffineLoopsSYCL
+   LinalgToAffineLoops.cpp
+   LocalMemoryReuse.cpp
+   FPContractGuard.cpp
++  UniformPhaseSpecialization.cpp
+   ElementwiseFusion.cpp
+   GroupReduction.cpp
+   RegisterAccumulator.cpp
+diff --git a/third_party/sycl/triton_sycl.cc b/third_party/sycl/triton_sycl.cc
+index 659b79d7..3602cebf 100644
+--- a/third_party/sycl/triton_sycl.cc
++++ b/third_party/sycl/triton_sycl.cc
+@@ -37,6 +37,9 @@ void init_triton_sycl_passes_lair(py::module &&m) {
+ }
+ 
+ void init_triton_sycl_passes_memir(py::module &&m) {
++  m.def("uniform_phase_specialization", [](mlir::PassManager &pm) {
++    pm.addPass(mlir::triton::sycl::createUniformPhaseSpecializationPass());
++  });
+   m.def("fp_contract_guard", [](mlir::PassManager &pm) {
+     pm.addPass(mlir::triton::sycl::createFPContractGuardPass());
+   });
+diff --git a/third_party/sycl/lib/Conversion/LinalgToAffineLoops/UniformPhaseSpecialization.cpp b/third_party/sycl/lib/Conversion/LinalgToAffineLoops/UniformPhaseSpecialization.cpp
+new file mode 100644
+index 00000000..eb9f4342
+--- /dev/null
++++ b/third_party/sycl/lib/Conversion/LinalgToAffineLoops/UniformPhaseSpecialization.cpp
+@@ -0,0 +1,215 @@
++#include "sycl/include/Conversion/LinalgToAffineLoops/Passes.h"
++#include "mlir/Dialect/Affine/IR/AffineOps.h"
++#include "mlir/Dialect/Arith/IR/Arith.h"
++#include "mlir/Dialect/Func/IR/FuncOps.h"
++#include "mlir/Dialect/GPU/IR/GPUDialect.h"
++#include "mlir/Dialect/MemRef/IR/MemRef.h"
++#include "mlir/Dialect/SCF/IR/SCF.h"
++#include "mlir/IR/BuiltinOps.h"
++#include "mlir/IR/IRMapping.h"
++#include "mlir/Interfaces/SideEffectInterfaces.h"
++#include "mlir/Transforms/GreedyPatternRewriteDriver.h"
++#include "llvm/ADT/SetVector.h"
++#include "llvm/ADT/STLExtras.h"
++#include <functional>
++
++using namespace mlir;
++namespace {
++constexpr StringLiteral phaseMarker = "sycl.uniform_phase_specialized";
++constexpr StringLiteral guardMarker = "sycl.uniform_phase_guard";
++
++// Lexical invariance is not enough for a barrier-containing distributed phase.
++// Function scalar arguments, group IDs and local ranges are uniform for the
++// whole work-group. No load, call, work-item ID, FP conversion or potentially
++// trapping integer expression supplies a new branch condition.
++static bool uniform(Value value, func::FuncOp function,
++                    llvm::SetVector<Operation *> &slice, unsigned depth = 0) {
++  if (depth > 24 || slice.size() > 24 ||
++      !isa<IntegerType, IndexType>(value.getType()))
++    return false;
++  if (auto argument = dyn_cast<BlockArgument>(value))
++    return argument.getOwner() == &function.front();
++  Operation *op = value.getDefiningOp();
++  if (!op || op->getNumRegions() || !isMemoryEffectFree(op))
++    return false;
++  if (isa<gpu::GlobalIdOp, gpu::BlockDimOp>(op)) {
++    // gpu.global_id is the existing backend's Triton program/group ID.
++    slice.insert(op);
++    return true;
++  }
++  if (!isa<arith::ConstantOp, arith::CmpIOp, arith::AndIOp, arith::OrIOp,
++           arith::XOrIOp, arith::AddIOp, arith::SubIOp, arith::MulIOp,
++           arith::IndexCastOp, arith::IndexCastUIOp, arith::ExtSIOp,
++           arith::ExtUIOp, arith::TruncIOp, arith::SelectOp>(op))
++    return false;
++  for (auto attr : op->getAttrs())
++    if (attr.getName() != "value" && attr.getName() != "predicate")
++      return false;
++  for (Value operand : op->getOperands())
++    if (!uniform(operand, function, slice, depth + 1))
++      return false;
++  slice.insert(op);
++  return true;
++}
++
++static bool eligiblePhase(affine::AffineForOp root, unsigned &size) {
++  if (root->hasAttr(phaseMarker) || !root->hasAttr("sycl.distribute") ||
++      root.getNumResults())
++    return false;
++  auto depth = root->getAttrOfType<IntegerAttr>("sycl.distribution_depth");
++  if (!depth || depth.getInt() < 1 || depth.getInt() > 3)
++    return false;
++  uint64_t points = 1;
++  auto current = root;
++  for (int64_t i = 0; i < depth.getInt(); ++i) {
++    if (!current || !current->hasAttr("sycl.parallel") ||
++        !current.hasConstantBounds() || current.getConstantLowerBound() ||
++        current.getStep() != 1 || current.getNumResults())
++      return false;
++    auto extent = current.getConstantUpperBound();
++    if (extent <= 0 || points > 1048576 / static_cast<uint64_t>(extent))
++      return false;
++    points *= extent;
++    if (i + 1 < depth.getInt()) {
++      if (current.getBody()->getOperations().size() != 2)
++        return false;
++      current = dyn_cast<affine::AffineForOp>(&current.getBody()->front());
++    }
++  }
++  // Bound the experiment by available work and code duplication, not names.
++  if (points < 256)
++    return false;
++  size = 0;
++  bool unsupported = false;
++  root.walk([&](Operation *op) {
++    ++size;
++    unsupported |= op->hasAttr(guardMarker) ||
++                   op->hasAttr("sycl.two_column_launch_guard") ||
++                   isa<func::CallOp, gpu::AllReduceOp, gpu::BarrierOp,
++                       memref::AllocOp, memref::AllocaOp>(op);
++  });
++  return !unsupported && size <= 128;
++}
++
++struct UniformPhaseSpecializationPass
++    : PassWrapper<UniformPhaseSpecializationPass, OperationPass<ModuleOp>> {
++  MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(UniformPhaseSpecializationPass)
++  StringRef getArgument() const final { return "sycl-uniform-phase-specialization"; }
++  StringRef getDescription() const final {
++    return "Version proven distributed phases on work-group-uniform integer predicates";
++  }
++  void getDependentDialects(DialectRegistry &registry) const override {
++    registry.insert<arith::ArithDialect, scf::SCFDialect>();
++  }
++  void runOnOperation() override {
++    RewritePatternSet patterns(&getContext());
++    scf::IfOp::getCanonicalizationPatterns(patterns, &getContext());
++    arith::SelectOp::getCanonicalizationPatterns(patterns, &getContext());
++    FrozenRewritePatternSet frozen(std::move(patterns));
++    for (auto function : getOperation().getOps<func::FuncOp>()) {
++      if (function.empty() || function.isPrivate() ||
++          function.getFunctionType().getNumResults())
++        continue;
++      bool called = false;
++      getOperation().walk([&](func::CallOp call) {
++        called |= call.getCallee() == function.getName();
++      });
++      if (called)
++        continue;
++      // A second invocation cannot grow another exponential layer. Restrict
++      // candidates to original direct phases and spend one function budget.
++      unsigned budget = 256;
++      for (Operation &op : function.front())
++        if (op.hasAttr(guardMarker))
++          budget = 0;
++      SmallVector<affine::AffineForOp> phases;
++      for (Operation &op : function.front())
++        if (auto phase = dyn_cast<affine::AffineForOp>(op))
++          phases.push_back(phase);
++      for (auto root : phases) {
++        unsigned size;
++        if (!eligiblePhase(root, size) || size > budget)
++          continue;
++        llvm::SetVector<Value> predicates;
++        // Whole conditions and uniform factors of AND/OR predicates are both
++        // valid unswitch opportunities. Never change integer truth semantics.
++        std::function<void(Value, unsigned)> collect = [&](Value v, unsigned depth) {
++          if (depth > 16 || predicates.size() >= 32)
++            return;
++          if (v.getType().isInteger(1) &&
++              !v.getDefiningOp<arith::ConstantOp>())
++            predicates.insert(v);
++          if (auto bit = v.getDefiningOp<arith::AndIOp>()) {
++            collect(bit.getLhs(), depth + 1); collect(bit.getRhs(), depth + 1);
++          } else if (auto bit = v.getDefiningOp<arith::OrIOp>()) {
++            collect(bit.getLhs(), depth + 1); collect(bit.getRhs(), depth + 1);
++          }
++        };
++        root.walk([&](Operation *op) {
++          if (auto select = dyn_cast<arith::SelectOp>(op))
++            collect(select.getCondition(), 0);
++          if (auto branch = dyn_cast<scf::IfOp>(op))
++            collect(branch.getCondition(), 0);
++        });
++        Value condition;
++        llvm::SetVector<Operation *> slice;
++        for (Value candidate : predicates) {
++          llvm::SetVector<Operation *> proposed;
++          if (uniform(candidate, function, proposed)) {
++            condition = candidate;
++            slice = std::move(proposed);
++            break;
++          }
++        }
++        if (!condition)
++          continue;
++        OpBuilder builder(root);
++        IRMapping lifted;
++        for (Operation *op : slice)
++          if (root->isAncestor(op))
++            builder.clone(*op, lifted);
++        Value liftedCondition = lifted.lookupOrDefault(condition);
++        auto guard = builder.create<scf::IfOp>(
++            root.getLoc(), TypeRange{}, liftedCondition, true);
++        guard->setAttr(guardMarker, builder.getUnitAttr());
++        for (auto [region, truth] : {std::pair<Region *, bool>{&guard.getThenRegion(), true},
++                                   {&guard.getElseRegion(), false}}) {
++          Block &block = region->front();
++          if (block.empty())
++            OpBuilder::atBlockEnd(&block).create<scf::YieldOp>(root.getLoc());
++          auto nested = OpBuilder::atBlockBegin(&block);
++          IRMapping mapping;
++          Value constant = nested.create<arith::ConstantIntOp>(root.getLoc(), truth, 1);
++          auto clone = cast<affine::AffineForOp>(nested.clone(*root, mapping));
++          // Mapping a defined result before cloning its definition is
++          // overwritten by the clone mapper. Replace every use inside the
++          // copied phase after cloning instead.
++          Value mapped = mapping.lookupOrDefault(condition);
++          mapped.replaceUsesWithIf(constant, [&](OpOperand &use) {
++            return clone->isAncestor(use.getOwner());
++          });
++          clone->setAttr(phaseMarker, builder.getUnitAttr());
++          GreedyRewriteConfig config;
++          config.enableFolding();
++          config.setScope(region);
++          config.setStrictness(GreedyRewriteStrictness::ExistingAndNewOps);
++          SmallVector<Operation *> copied;
++          clone.walk([&](Operation *op) { copied.push_back(op); });
++          if (failed(applyOpPatternsGreedily(copied, frozen, config))) {
++            guard.emitError("uniform phase folding did not converge");
++            signalPassFailure();
++            return;
++          }
++        }
++        root.erase();
++        budget -= size;
++      }
++    }
++  }
++};
++} // namespace
++namespace mlir::triton::sycl {
++std::unique_ptr<OperationPass<ModuleOp>> createUniformPhaseSpecializationPass() {
++  return std::make_unique<UniformPhaseSpecializationPass>();
++}
++} // namespace mlir::triton::sycl
+diff --git a/python/test/sycl/uniform_phase_contracts.py b/python/test/sycl/uniform_phase_contracts.py
+new file mode 100644
+index 00000000..e927196a
+--- /dev/null
++++ b/python/test/sycl/uniform_phase_contracts.py
+@@ -0,0 +1,122 @@
++"""Uniformity, bounded duplication, schedule retention and inert fallback contracts."""
++import argparse
++import itertools
++import json
++import pathlib
++import tempfile
++
++
++def source(shape=(256,),mode='direct',count=1):
++    ty='memref<'+'x'.join(map(str,shape))+'xf32>'
++    ivs=[f'%i{i}' for i in range(len(shape))]
++    leading=''
++    condition='%flag'
++    if mode=='lifted':
++        leading='%compare = arith.cmpi sgt, %limit, %zero : index\n';condition='%compare'
++    if mode=='thread':
++        leading='%tid = gpu.thread_id x\n%compare = arith.cmpi eq, %tid, %zero : index\n';condition='%compare'
++    if mode=='memory':
++        leading='%read = memref.load %control[%zero] : memref<1xi1>\n';condition='%read'
++    if mode=='div':
++        leading='%quotient = arith.divui %limit, %denom : index\n%compare = arith.cmpi eq, %quotient, %zero : index\n';condition='%compare'
++    if mode=='group':
++        leading='%group = gpu.global_id x\n%compare = arith.cmpi eq, %group, %zero : index\n';condition='%compare'
++    if mode in ('and','or'):
++        leading=f'%lane = arith.cmpi slt, {ivs[-1]}, %limit : index\n%compound = arith.{"andi" if mode=="and" else "ori"} %flag, %lane : i1\n'
++        condition='%compound'
++    if mode=='varying':
++        leading=f'%lane = arith.cmpi slt, {ivs[-1]}, %limit : index\n';condition='%lane'
++    if mode=='overflow':
++        leading='%add = arith.addi %limit, %denom overflow<nsw> : index\n%compare = arith.cmpi eq, %add, %zero : index\n';condition='%compare'
++    if mode=='none':
++        body='%value = arith.mulf %a, %b : f32\n'
++    elif mode=='if':
++        body=f'''%value = scf.if {condition} -> (f32) {{
++ %v = arith.mulf %a, %b : f32
++ scf.yield %v : f32
++}} else {{
++ scf.yield %a : f32
++}}
++'''
++    else:
++        body=f'%product = arith.mulf %a, %b : f32\n%value = arith.select {condition}, %product, %a : f32\n'
++    body=leading+body+f'affine.store %value, %out[{",".join(ivs)}] : {ty}'
++    for iv,extent in reversed(list(zip(ivs,shape))):
++        body=f'affine.for {iv} = 0 to {extent} {{\n{body}\n}} {{sycl.parallel}}\n'
++    return f'''module {{func.func @uniform(%flag:i1,%a:f32,%b:f32,%limit:index,%denom:index,%control:memref<1xi1>) {{
++%zero = arith.constant 0 : index
++%out = memref.alloc() : {ty}
++{body*count}
++return
++}}}}'''
++
++
++def main():
++    from triton._C.libtriton import ir,sycl
++    from triton.backends.sycl.compiler import SYCLOptions
++    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=pathlib.Path,required=True)
++    args=p.parse_args();rows=[]
++    ctx=ir.context();ir.load_dialects(ctx);sycl.load_dialects(ctx)
++    def run(text,order):
++        with tempfile.NamedTemporaryFile(mode='w',suffix='.mlir') as f:
++            f.write(text);f.flush();mod=ir.parse_mlir_module(f.name,ctx)
++        pm=ir.pass_manager(ctx)
++        for name in order:getattr(sycl.passes.memir,name)(pm)
++        pm.run(mod)
++        return str(mod).replace(f.name,'uniform-phase.mlir')
++    u='uniform_phase_specialization';d='work_distribution';r='local_memory_reuse'
++    for shape,mode,reuse in itertools.product(((256,),(16,16),(2,8,32)),('direct','lifted','group','and','or','if'),(False,True)):
++        text=source(shape,mode)
++        order=[d]+([r] if reuse else [])
++        off=run(text,order);on=run(text,order+[u])
++        assert on.count('sycl.uniform_phase_guard')==1,(shape,mode,on)
++        assert on.count('sycl.uniform_phase_specialized')==2
++        assert on.count('sycl.distribution_depth')==2
++        assert on.count('arith.mulf')==(2 if mode=='or' else 1),(mode,on)
++        assert on.count('arith.select')==int(mode in ('and','or'))
++        if mode=='if':assert on.count('scf.if')==1
++        assert on==run(text,order+[u,u]),(mode,'not idempotent')
++        if reuse:
++            assert 'sycl.local_bytes_after = '+str(__import__('math').prod(shape)*4)+' : i64' in on
++        rows.append(dict(shape=shape,mode=mode,reuse=reuse,status='PASS'))
++    for shape,mode,distributed in itertools.product(((128,),(256,)),('direct','thread','memory','div','overflow','varying','none'),(False,True)):
++        text=source(shape,mode);order=[d] if distributed else []
++        off=run(text,order);on=run(text,order+[u])
++        eligible=distributed and shape==(256,) and mode=='direct'
++        assert ('sycl.uniform_phase_guard' in on)==eligible,(shape,mode,distributed,on)
++        if not eligible:assert off==on,(shape,mode,'inert IR changed')
++        rows.append(dict(shape=shape,mode=mode,distributed=distributed,status='PASS'))
++    # Re-running the work-distribution planner must retain both branch plans;
++    # it re-proves existing address ownership instead of trusting attributes.
++    text=source()
++    on=run(text,[d,u,d])
++    assert on.count('sycl.distribution_depth')==2
++    assert on.count('sycl.uniform_phase_specialized')==2
++    assert on==run(text,[d,u,d,u])
++    rows.append(dict(case='reprove_distribution',status='PASS'))
++    # Function duplication budget bounds growth; subsequent invocations cannot
++    # specialize leftover siblings and create another exponential layer.
++    text=source(count=100);on=run(text,[d,u])
++    count=on.count('sycl.uniform_phase_guard')
++    assert count>0 and count<100
++    assert on==run(text,[d,u,u])
++    rows.append(dict(case='function_growth_budget',guards=count,status='PASS'))
++    text=source().replace('%product =','func.call @effect() : () -> ()\n%product =').replace(
++        'module {','module {func.func private @effect()\n',1)
++    assert run(text,[d])==run(text,[d,u])
++    rows.append(dict(case='call_in_phase',status='PASS'))
++    private=source().replace('func.func @uniform','func.func private @uniform')
++    assert run(private,[d])==run(private,[d,u])
++    rows.append(dict(case='private_function',status='PASS'))
++    called=source().replace('return\n}}','func.call @uniform(%flag,%a,%b,%limit,%denom,%control) : (i1,f32,f32,index,index,memref<1xi1>) -> ()\nreturn\n}}')
++    assert called!=source()
++    assert run(called,[d])==run(called,[d,u])
++    rows.append(dict(case='called_function',status='PASS'))
++    assert not SYCLOptions().uniform_phase_specialization
++    assert SYCLOptions().hash()!=SYCLOptions(uniform_phase_specialization=True).hash()
++    rows.append(dict(case='cache_default',status='PASS'))
++    args.output.write_text(json.dumps(rows,indent=2)+'\n')
++    print(json.dumps(dict(status='PASS',count=len(rows))))
++
++
++if __name__=='__main__':main()
+diff --git a/python/test/sycl/uniform_phase_probe.py b/python/test/sycl/uniform_phase_probe.py
+new file mode 100644
+index 00000000..a372ef1e
+--- /dev/null
++++ b/python/test/sycl/uniform_phase_probe.py
+@@ -0,0 +1,113 @@
++"""Paired uniform-phase candidate timings through runtime scalar predicates."""
++import argparse
++import hashlib
++import itertools
++import json
++import math
++import pathlib
++import re
++import statistics
++
++import triton
++import triton.language as tl
++from cooperative_staging_semantics import check
++from register_accumulator import Tensor
++from triton.backends.sycl.sycl_utils import run_standalone,profile_standalone
++
++
++@triton.jit(do_not_specialize=['n','flag'])
++def uniform_memory(x,y,n,flag,B:tl.constexpr,KIND:tl.constexpr):
++    i=tl.program_id(0)*B+tl.arange(0,B)
++    if KIND=='masked':
++        value=tl.load(x+i,(i<n)&(flag!=0),other=-7.)
++    else:
++        value=tl.load(x+i,i<n,other=-7.)
++    if KIND=='select':
++        value=tl.where(flag!=0,value*0.5+1.,value-1.)
++    elif KIND=='squares':
++        value=tl.where(flag!=0,((value*value+1.)*0.5+1.)*0.5,value-1.)
++    elif KIND=='group':
++        value=tl.where((tl.program_id(0)%2)==0,value*0.5+1.,value-1.)
++    elif KIND=='varying':
++        value=tl.where((i%2)==0,value*0.5+1.,value-1.)
++    tl.store(y+i,value,i<n)
++
++
++def main():
++    p=argparse.ArgumentParser(description=__doc__)
++    p.add_argument('--kind',choices=('masked','select','squares','group','varying'),required=True)
++    p.add_argument('--block',type=int,default=1024)
++    p.add_argument('--n',type=int,default=16381)
++    p.add_argument('--flags',nargs='+',type=int,choices=(0,1),default=[0,1])
++    p.add_argument('--plans',nargs='+',choices=('base','full','no_reuse','no_fusion','no_staging'),default=['base','full'])
++    p.add_argument('--blocks',nargs='+',default=['64','128'])
++    p.add_argument('--rounds',type=int,default=3)
++    p.add_argument('--repeats',type=int,default=31)
++    p.add_argument('--compile-only',action='store_true')
++    p.add_argument('--cpu',action='store_true')
++    p.add_argument('--dump-dir',type=pathlib.Path,required=True)
++    p.add_argument('--output',type=pathlib.Path,required=True)
++    args=p.parse_args()
++    assert args.block>0 and args.block&(args.block-1)==0
++    assert args.n>=0 and args.rounds>0 and args.repeats>=0
++    grid=max(1,triton.cdiv(args.n,args.block))
++    values=[(i%31-15)/4 for i in range(args.n+7)]
++    x=Tensor(values);out=Tensor([-999.]*(args.n+7))
++    rows=[];observed={}
++    args.dump_dir.mkdir(parents=True,exist_ok=True)
++    for round_ in range(args.rounds):
++        order=list(itertools.product(args.plans,args.flags,args.blocks,(False,True)))
++        for plan,flag,block,enabled in (order if round_%2==0 else reversed(order)):
++            opts=dict(distribute_work=True,reuse_local_memory=plan!='no_reuse',
++                fuse_elementwise=plan not in ('base','no_fusion'),
++                cooperative_load_staging=plan not in ('base','no_staging'),
++                terminal_store_distribution=plan!='base')
++            c=uniform_memory.warmup(x,out,args.n,flag,grid=(grid,),
++                B=args.block,KIND=args.kind,**opts,uniform_phase_specialization=enabled)
++            code=c.asm['sycl'];code=code.decode() if isinstance(code,bytes) else code
++            memir=str(c.asm['memir'])
++            digest=hashlib.sha256(code.encode()).hexdigest()
++            key=plan,enabled
++            if key in observed:assert observed[key]==digest,('runtime arguments changed source',key)
++            observed[key]=digest
++            selected=memir.count('sycl.uniform_phase_guard')
++            assert enabled or not selected
++            if enabled and not selected:assert digest==observed[plan,False]
++            storage=re.search(r'local storage: ([0-9]+) -> ([0-9]+) bytes',code)
++            if enabled and (plan,False) in observed and args.kind=='varying':
++                assert not selected and digest==observed[plan,False]
++            for ext,data in (('sycl',code),('memir',memir)):
++                (args.dump_dir/f'{plan}-enabled{enabled}.{ext}').write_text(data)
++            samples=[];checked=0
++            if not args.compile_only:
++                expected=[-999.]*(args.n+7)
++                for i in range(args.n):
++                    v=-7. if args.kind=='masked' and not flag else values[i]
++                    active=(i//args.block)%2==0 if args.kind=='group' else (
++                        i%2==0 if args.kind=='varying' else bool(flag))
++                    if args.kind in ('select','group','varying'):v=v*0.5+1. if active else v-1.
++                    if args.kind=='squares':v=((v*v+1.)*0.5+1.)*0.5 if active else v-1.
++                    expected[i]=v
++                local=tuple(map(int,block.split('x'))) if 'x' in block else int(block)
++                out.c_array[:]=[-999.]*len(expected)
++                bound=[x,out,args.n,flag,args.block,args.kind]
++                if args.cpu or not args.repeats:
++                    run_standalone(grid,1,1,c.name,code,bound,signature=c.src.signature,
++                        metadata=c.metadata,block_size=local)
++                else:
++                    samples=profile_standalone(grid,1,1,c.name,code,bound,signature=c.src.signature,
++                        metadata=c.metadata,block_size=local,warmup=10,repeats=args.repeats)
++                check(list(out.c_array),expected);checked=len(expected)
++            row=dict(status='PASS',kind=args.kind,tile=args.block,n=args.n,grid=grid,
++                plan=plan,flag=flag,block=block,enabled=enabled,round=round_,
++                selected=selected,compile_only=args.compile_only,options=opts,
++                elements_checked=checked,source_sha256=digest,source_bytes=len(code),
++                local_bytes=int(storage[2]) if storage else None,
++                staging=memir.count('sycl.cooperative_load_staging'),
++                stores=memir.count('sycl.terminal_store_distribution'),
++                samples_ns=samples,median_ns=statistics.median(samples) if samples else None)
++            rows.append(row);args.output.write_text(json.dumps(rows,indent=2)+'\n')
++            print(json.dumps(row),flush=True)
++
++
++if __name__=='__main__':main()

@@ -282,3 +282,8 @@ Sources revisited for the next independent performance experiment on 2026-11-09:
   validated static work-ownership plans and uniform conditions, retaining
   the existing fallback and arithmetic order. This is a candidate review,
   not an implementation or gfx906 profitability claim.
+
+The dfcs retest did not establish a repeatable gain for uniform
+specialization. The production integration was withdrawn. See the
+[paired experiment](sycl-validation/uniform-phase/README.md) for both jobs
+and the final LLVM kernels.
