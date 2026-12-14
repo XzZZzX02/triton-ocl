@@ -47,6 +47,7 @@ class SYCLOptions:
     accumulator_init_forwarding: bool = False
     distribute_work: bool = True
     cooperative_load_staging: bool = False
+    small_tile_staging: bool = False
     terminal_store_distribution: bool = False
     half_store_distribution: bool = False
     exact_half_widening: bool = False
@@ -153,6 +154,8 @@ class SYCLBackend(BaseBackend):
             sycl.passes.memir.group_reduction(pm)
         if opt.accumulator_init_forwarding:
             sycl.passes.memir.accumulator_init_forwarding(pm)
+        if opt.distribute_work and opt.small_tile_staging:
+            sycl.passes.memir.small_tile_staging(pm)
         if opt.matmul_register_tiling and opt.matmul_microtile:
             sycl.passes.memir.matmul_microtile(pm)
         if opt.reduction_unroll != 1:

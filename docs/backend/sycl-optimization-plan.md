@@ -87,6 +87,16 @@ optimization is dedicated scalar/vector register tiling.
   sycl-validation/lds-read-pairing/README.md) for the patch, device results
   and restored baseline proof.
 
+- The opt-in `sycl-small-tile-staging` pass distributes masked copies of
+  one small matrix operand after proving constant register seeds and a
+  complete asymmetric product. Across 586 active paired configurations,
+  every round improved and median duration fell 30.39%. Five existing
+  passes retained their benefit in 120 four-way configurations. The
+  current frontend relies on initializer forwarding to supply the seed.
+  The [measurements](sycl-validation/small-tile-staging/README.md) include
+  the earlier reversals, 84 conditional comparisons and an unreproduced
+  host allocator failure on a fallback.
+
 ## Next Work
 
 Audit remaining memory, mask, pointer, and dynamic-shape limits against actual

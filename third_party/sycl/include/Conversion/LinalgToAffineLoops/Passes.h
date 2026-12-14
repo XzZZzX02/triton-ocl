@@ -29,6 +29,7 @@ std::unique_ptr<OperationPass<ModuleOp>> createOrderedReductionUnrollPass(unsign
 std::unique_ptr<OperationPass<ModuleOp>> createAccumulatorInitForwardingPass();
 std::unique_ptr<OperationPass<ModuleOp>> createWorkDistributionPass();
 std::unique_ptr<OperationPass<ModuleOp>> createCooperativeLoadStagingPass();
+std::unique_ptr<OperationPass<ModuleOp>> createSmallTileStagingPass();
 std::unique_ptr<OperationPass<ModuleOp>> createVectorMemoryPass();
 std::unique_ptr<OperationPass<ModuleOp>> createTerminalStoreDistributionPass();
 std::unique_ptr<OperationPass<ModuleOp>> createSerialHalfCopyGuardPass();
