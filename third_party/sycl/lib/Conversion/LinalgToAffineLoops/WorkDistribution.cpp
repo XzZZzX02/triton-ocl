@@ -2,6 +2,7 @@
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/STLExtras.h"
 #include "mlir/Dialect/Affine/IR/AffineOps.h"
+#include "mlir/Dialect/Func/IR/FuncOps.h"
 #include "mlir/Dialect/MemRef/IR/MemRef.h"
 #include "mlir/IR/BuiltinOps.h"
 
@@ -90,6 +91,7 @@ struct WorkDistributionPass
   StringRef getDescription() const final { return "Plan linear work-group distribution for proven parallel affine nests"; }
   void runOnOperation() override {
     SmallVector<affine::AffineForOp> terminalStores, halfStores, smallStores;
+    SmallVector<func::FuncOp> shortCopies;
     getOperation().walk([&](affine::AffineForOp loop) {
       if (loop->hasAttr("sycl.terminal_store_distribution"))
         terminalStores.push_back(loop);
@@ -97,6 +99,12 @@ struct WorkDistributionPass
         halfStores.push_back(loop);
       if (loop->hasAttr("sycl.small_tile_store"))
         smallStores.push_back(loop);
+      if (loop->hasAttr("sycl.short_copy_input") ||
+          loop->hasAttr("sycl.short_copy_output")) {
+        auto function = dyn_cast<func::FuncOp>(loop->getParentOp());
+        if (function && (shortCopies.empty() || shortCopies.back() != function))
+          shortCopies.push_back(function);
+      }
       loop->removeAttr("sycl.distribute");
       loop->removeAttr("sycl.distribution_depth");
     });
@@ -139,6 +147,8 @@ struct WorkDistributionPass
       mlir::triton::sycl::planHalfStoreDistribution(loop);
     for (auto loop : smallStores)
       mlir::triton::sycl::planSmallTileStore(loop);
+    for (auto function : shortCopies)
+      mlir::triton::sycl::planShortCopy(function);
   }
 };
 }

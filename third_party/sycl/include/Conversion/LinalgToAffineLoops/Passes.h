@@ -7,6 +7,7 @@
 namespace mlir {
 class ModuleOp;
 namespace affine { class AffineForOp; }
+namespace func { class FuncOp; }
 template <typename T> class OperationPass;
 
 namespace triton::sycl {
@@ -33,6 +34,9 @@ std::unique_ptr<OperationPass<ModuleOp>> createSmallTileStagingPass();
 std::unique_ptr<OperationPass<ModuleOp>> createVectorMemoryPass();
 std::unique_ptr<OperationPass<ModuleOp>> createTerminalStoreDistributionPass();
 std::unique_ptr<OperationPass<ModuleOp>> createSmallTileStorePass();
+std::unique_ptr<OperationPass<ModuleOp>> createShortCopyDistributionPass();
+bool planShortCopyInput(affine::AffineForOp loop, Value buffer);
+void planShortCopy(func::FuncOp function);
 std::unique_ptr<OperationPass<ModuleOp>> createSerialHalfCopyGuardPass();
 std::unique_ptr<OperationPass<ModuleOp>> createHalfStoreDistributionPass();
 bool planHalfStoreDistribution(affine::AffineForOp loop);

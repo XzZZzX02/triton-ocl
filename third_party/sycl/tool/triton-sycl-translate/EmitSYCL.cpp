@@ -391,13 +391,39 @@ bool ModuleEmitter::emitParallelAffineNest(affine::AffineForOp op) {
   }
   emitBlock(*loops.back().getBody());
   reduceIndent(); indent() << "}\n";
-  indent() << "item.barrier(sycl::access::fence_space::local_space);\n";
+  // A masked copy can read and write overlapping external views. Complete
+  // the entire snapshot before any work-item starts the output phase.
+  if (op->hasAttr("sycl.short_copy_input"))
+    indent() << "item.barrier(sycl::access::fence_space::global_and_local);\n";
+  else
+    indent() << "item.barrier(sycl::access::fence_space::local_space);\n";
   return true;
 }
 
 void ModuleEmitter::emitAffineFor(affine::AffineForOp op) {
-  if (state.target == EmitTarget::SYCL && emitVectorCopy(op)) return;
-  if (state.target == EmitTarget::SYCL && emitParallelAffineNest(op)) return;
+  if (shortCopyMinGroup && !serialShortCopy &&
+      (op->hasAttr("sycl.short_copy_input") ||
+       op->hasAttr("sycl.short_copy_output"))) {
+    // The two scopes declare the same SSA values independently. Preserve
+    // only names that dominate the loop when emitting the serial fallback.
+    auto names = state.nameTable;
+    indent() << "if constexpr (triton_sycl_short_copy) {\n";
+    addIndent();
+    if (!emitParallelAffineNest(op))
+      emitError(op, "requires a distributed short-copy loop");
+    reduceIndent();
+    indent() << "} else {\n";
+    addIndent();
+    state.nameTable = std::move(names);
+    serialShortCopy = true;
+    emitAffineFor(op);
+    serialShortCopy = false;
+    reduceIndent();
+    indent() << "}\n";
+    return;
+  }
+  if (state.target == EmitTarget::SYCL && !serialShortCopy &&
+      (emitVectorCopy(op) || emitParallelAffineNest(op))) return;
   // Unscheduled affine loops have one owner. A distributed outer loop owns
   // its nested scalar reductions; no emitter-side dependence guess is used.
   bool guardScalarReduction = state.target == EmitTarget::SYCL &&
@@ -847,7 +873,7 @@ template <typename OpType> void ModuleEmitter::emitAlloc(OpType op) {
 }
 
 void ModuleEmitter::emitLoad(memref::LoadOp op) {
-  bool halfBits = state.target == EmitTarget::SYCL &&
+  bool halfBits = state.target == EmitTarget::SYCL && !serialShortCopy &&
       op.getResult().getType().isF16() && op->hasAttr("sycl.scalar_half_bits");
   bool singleLane = state.target == EmitTarget::SYCL &&
       op.getResult().getType().isF16() && op->hasAttr("sycl.single_lane_half_bits");
@@ -870,7 +896,7 @@ void ModuleEmitter::emitLoad(memref::LoadOp op) {
 }
 
 void ModuleEmitter::emitStore(memref::StoreOp op) {
-  bool halfBits = state.target == EmitTarget::SYCL &&
+  bool halfBits = state.target == EmitTarget::SYCL && !serialShortCopy &&
       op.getValueToStore().getType().isF16() &&
       op->hasAttr("sycl.scalar_half_bits");
   bool singleLane = state.target == EmitTarget::SYCL &&
@@ -1585,6 +1611,7 @@ void ModuleEmitter::emitFunction(func::FuncOp func) {
     return;
   }
   twoColumnLaunchLimit = 0;
+  shortCopyMinGroup = 0;
   if (state.target == EmitTarget::SYCL) {
     bool invalid = false;
     func.walk([&](scf::IfOp guard) {
@@ -1599,7 +1626,27 @@ void ModuleEmitter::emitFunction(func::FuncOp func) {
       }
       twoColumnLaunchLimit = *limit;
     });
-    if (twoColumnLaunchLimit) {
+    auto minimum = func->getAttrOfType<IntegerAttr>("sycl.short_copy_min_group");
+    unsigned phases = 0;
+    func.walk([&](affine::AffineForOp loop) {
+      bool input = loop->hasAttr("sycl.short_copy_input");
+      bool output = loop->hasAttr("sycl.short_copy_output");
+      if (!input && !output) return;
+      if (input == output || input != (phases == 0) ||
+          loop->getParentOp() != func.getOperation() ||
+          !loop->hasAttr("sycl.distribute"))
+        invalid = true;
+      ++phases;
+    });
+    if (phases || func->hasAttr("sycl.short_copy_min_group")) {
+      if (invalid || !minimum || minimum.getInt() <= 0 || phases != 2 ||
+          twoColumnLaunchLimit) {
+        emitError(func, "needs exactly one guarded short-copy pair");
+        return;
+      }
+      shortCopyMinGroup = minimum.getInt();
+    }
+    if (twoColumnLaunchLimit || shortCopyMinGroup) {
       auto module = func->getParentOfType<ModuleOp>();
       module.walk([&](func::CallOp call) {
         if (call.getCallee() == func.getName()) {
@@ -1627,6 +1674,8 @@ void ModuleEmitter::emitFunction(func::FuncOp func) {
   // Emit function signature.
   if (twoColumnLaunchLimit)
     os << "template <bool triton_sycl_two_column>\n";
+  if (shortCopyMinGroup)
+    os << "template <bool triton_sycl_short_copy>\n";
   if (state.target == EmitTarget::SYCL)
     os << "inline void " << func.getName() << "(\n";
   else if (state.target == EmitTarget::SYCL)
@@ -1798,7 +1847,7 @@ void ModuleEmitter::emitHostWrapper(func::FuncOp func) {
     auto emitSubmission = [&](std::optional<bool> specialization) {
       if (profile) {
         indent();
-        if (!twoColumnLaunchLimit) os << "sycl::event ";
+        if (!twoColumnLaunchLimit && !shortCopyMinGroup) os << "sycl::event ";
         os << "kernel_event = q->submit([&](sycl::handler &h) {\n";
       } else
         indent() << "q->submit([&](sycl::handler &h) {\n";
@@ -1846,13 +1895,14 @@ void ModuleEmitter::emitHostWrapper(func::FuncOp func) {
       reduceIndent();
       indent() << "});\n";
     };
-    if (twoColumnLaunchLimit) {
-      // Each call site is a distinct kernel. The pass's untiled alternative
-      // does not share register allocation or instruction scheduling with
-      // its tiled alternative, and dispatch is outside the device event.
+    if (twoColumnLaunchLimit || shortCopyMinGroup) {
+      // Distinct kernels keep the two schedules' register allocation and
+      // instruction scheduling independent. Dispatch precedes the event.
       if (profile) indent() << "sycl::event kernel_event;\n";
-      indent() << "if (blockX * blockY * blockZ == "
-               << twoColumnLaunchLimit << "ULL) {\n";
+      indent() << "if (blockX * blockY * blockZ ";
+      if (shortCopyMinGroup) os << ">= " << shortCopyMinGroup;
+      else os << "== " << twoColumnLaunchLimit;
+      os << "ULL) {\n";
       addIndent();
       emitSubmission(true);
       reduceIndent();

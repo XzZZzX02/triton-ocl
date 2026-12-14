@@ -8,8 +8,10 @@
 #include "mlir/Dialect/Utils/StaticValueUtils.h"
 #include "mlir/IR/BuiltinOps.h"
 #include "mlir/Interfaces/SideEffectInterfaces.h"
+#include "mlir/IR/SymbolTable.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/DenseSet.h"
+#include <algorithm>
 #include <limits>
 #include <optional>
 
@@ -239,7 +241,29 @@ static bool uniqueAddresses(const LinearForm &form,
   return !dimensions.empty();
 }
 
-enum class StoreKind { Wide, Half, SmallTile };
+// With fewer than four waves of stores we can compare every address, even
+// when dimension spans interleave. A common base cancels modulo the weakest
+// arithmetic width. Include byte scaling and use unsigned wrap throughout.
+static bool uniqueShortAddresses(const LinearForm &form,
+                                 ArrayRef<affine::AffineForOp> loops,
+                                 unsigned pointerBits, uint64_t count) {
+  uint64_t mask = (uint64_t(1) << std::min(form.bits, pointerBits)) - 1;
+  SmallVector<uint64_t> offsets;
+  offsets.reserve(count);
+  for (uint64_t i = 0; i < count; ++i) {
+    uint64_t offset = 0, index = i;
+    for (auto [loop, coefficient] : llvm::zip(loops, form.coefficients)) {
+      uint64_t extent = affine::AffineForOp(loop).getConstantUpperBound();
+      offset += index % extent * uint64_t(coefficient);
+      index /= extent;
+    }
+    offsets.push_back(offset & mask);
+  }
+  llvm::sort(offsets);
+  return std::adjacent_find(offsets.begin(), offsets.end()) == offsets.end();
+}
+
+enum class StoreKind { Wide, Half, SmallTile, ShortCopy };
 
 // Keep at least eight loop iterations even at the largest ordered-unroll
 // factor. Shorter scalar and two-column reductions both lost unroll gains
@@ -348,37 +372,37 @@ static bool hasRegisterProducer(memref::LoadOp load, affine::AffineForOp copy) {
   return true;
 }
 
-// At most three full waves and a tail. Keep the short schedule specific
-// to masked f32 tile copies with a simple one-to-one LDS read.
-static bool smallTileCopy(memref::StoreOp store,
-                          ArrayRef<affine::AffineForOp> loops) {
+// Both short schedules require a direct, one-to-one masked LDS copy.
+static memref::LoadOp maskedSnapshot(memref::StoreOp store,
+                                     ArrayRef<affine::AffineForOp> loops) {
   auto load = store.getValueToStore().getDefiningOp<memref::LoadOp>();
   auto mask = dyn_cast<scf::IfOp>(store->getParentOp());
   auto inner = loops.back();
-  if (!load || !load.getType().isF32() || !load.getResult().hasOneUse() ||
+  if (!load || !load.getResult().hasOneUse() ||
       load->getBlock() != inner.getBody() || !mask ||
       mask->getBlock() != inner.getBody() || mask.getNumResults() ||
       store->getBlock() != mask.thenBlock() ||
       load.getIndices().size() != loops.size())
-    return false;
+    return {};
   auto type = cast<MemRefType>(load.getMemRef().getType());
-  auto outer = loops.front();
-  if (type.getMemorySpace() || !hasRegisterProducer(load, outer))
-    return false;
+  if (type.getMemorySpace()) return {};
   for (unsigned i = 0; i < loops.size(); ++i) {
     auto loop = loops[i];
     if (loop->hasAttr("sycl.scalar_memory_volatile") ||
         type.getDimSize(i) != loop.getConstantUpperBound() ||
         load.getIndices()[i] != loop.getInductionVar())
-      return false;
+      return {};
   }
-  return true;
+  return load;
 }
 
-static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide) {
+static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide,
+                      affine::AffineForOp input = {}) {
   bool half = kind == StoreKind::Half;
   bool small = kind == StoreKind::SmallTile;
-  StringRef marker = small ? "sycl.small_tile_store" :
+  bool copy = kind == StoreKind::ShortCopy;
+  StringRef marker = copy ? "sycl.short_copy_output" :
+                     small ? "sycl.small_tile_store" :
                      half ? "sycl.half_store_distribution" :
                             "sycl.terminal_store_distribution";
   // A previous scheduling marker is a request to re-prove, not a capability.
@@ -407,8 +431,10 @@ static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide
     if (ops.size() != 2 || !isa<affine::AffineForOp>(ops.front())) break;
     loop = cast<affine::AffineForOp>(&ops.front());
   }
-  if (small ? (total < 128 || total >= 256 || loops.size() < 2) : total < 256)
+  if (copy && (total < 64 || total >= 256)) return false;
+  if (small && (total < 128 || total >= 256 || loops.size() < 2))
     return false;
+  if (!small && !copy && total < 256) return false;
   if (unsafePriorPhase(root, small)) return false;
   bool legal = true;
   unsigned reads = 0;
@@ -416,7 +442,7 @@ static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide
   DenseSet<Value> uniform;
   auto localBuffer = [&](Value buffer) {
     auto alloc = buffer.getDefiningOp<memref::AllocOp>();
-    if ((half || small) && alloc)
+    if ((half || small || copy) && alloc)
       for (Operation *user : buffer.getUsers())
         if (!isa<memref::LoadOp, memref::StoreOp, affine::AffineLoadOp,
                  affine::AffineStoreOp, memref::DeallocOp>(user))
@@ -434,10 +460,13 @@ static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide
       if (!llvm::any_of(loops, [&](auto l) { return l.getOperation() == op; })) legal = false;
     } else if (isa<affine::AffineYieldOp, scf::YieldOp>(op)) {
     } else if (auto write = dyn_cast<memref::StoreOp>(op)) {
-      if (store || !defaultMemoryAttributes(op, half)) legal = false;
+      bool bits = half || (copy && write.getValueToStore().getType().isF16());
+      if (store || !defaultMemoryAttributes(op, bits)) legal = false;
       store = write;
     } else if (auto read = dyn_cast<memref::LoadOp>(op)) {
-      if (!localBuffer(read.getMemRef()) || !defaultMemoryAttributes(op, half)) legal = false;
+      bool bits = half || (copy && read.getType().isF16());
+      if (!localBuffer(read.getMemRef()) || !defaultMemoryAttributes(op, bits))
+        legal = false;
       ++reads;
     } else if (auto read = dyn_cast<affine::AffineLoadOp>(op)) {
       if (!localBuffer(read.getMemRef()) ||
@@ -459,9 +488,13 @@ static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide
       store.getIndices().size() != 1 || getConstantIntValue(store.getIndices()[0]) != std::optional<int64_t>(0) ||
       getConstantIntValue(view.getMixedStrides()[0]) != std::optional<int64_t>(1)) return false;
   Type element = store.getValueToStore().getType();
-  if (small) {
-    if (reads != 1 || !smallTileCopy(store, loops) ||
-        view.getType().getRank() != 1 || view.getType().getDimSize(0) != 1)
+  memref::LoadOp snapshot;
+  if (small || copy) {
+    half = copy && element.isF16();
+    snapshot = maskedSnapshot(store, loops);
+    if (!snapshot || reads != 1 || (!half && !element.isF32()) ||
+        view.getType().getRank() != 1 || view.getType().getDimSize(0) != 1 ||
+        (small && !hasRegisterProducer(snapshot, root)))
       return false;
   } else if (half) {
     // Preserve IEEE payload bits without conversion or arithmetic. The final
@@ -488,9 +521,17 @@ static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide
   // Account for element-to-byte scaling of the 64-bit target pointer.
   unsigned pointerBits = half ? 63 :
       (element.isF64() || element.isInteger(64) ? 61 : 62);
-  if (!form || !uniqueAddresses(*form, loops, pointerBits)) return false;
+  if (!form) return false;
+  if (copy ? !uniqueShortAddresses(*form, loops, pointerBits, total)
+           : !uniqueAddresses(*form, loops, pointerBits))
+    return false;
+  // Commit the schedules together. Failed output proofs must never change
+  // the read phase. Its trailing barrier fences both address spaces.
+  if (copy && (!input || !mlir::triton::sycl::planShortCopyInput(
+                             input, snapshot.getMemRef())))
+    return false;
   OpBuilder builder(root);
-  if (!isa_and_nonnull<gpu::BarrierOp>(root->getPrevNode()))
+  if (!copy && !isa_and_nonnull<gpu::BarrierOp>(root->getPrevNode()))
     builder.create<gpu::BarrierOp>(root.getLoc());
   root->setAttr("sycl.distribute", builder.getUnitAttr());
   root->setAttr("sycl.distribution_depth", builder.getI64IntegerAttr(loops.size()));
@@ -504,6 +545,18 @@ static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide
   }
   return true;
 }
+struct ShortCopyDistributionPass
+    : PassWrapper<ShortCopyDistributionPass, OperationPass<ModuleOp>> {
+  MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(ShortCopyDistributionPass)
+  StringRef getArgument() const final { return "sycl-short-copy-distribution"; }
+  StringRef getDescription() const final {
+    return "Distribute both phases of short masked copies with a snapshot fence";
+  }
+  void runOnOperation() override {
+    for (auto function : getOperation().getOps<func::FuncOp>())
+      mlir::triton::sycl::planShortCopy(function);
+  }
+};
 struct SmallTileStorePass
     : PassWrapper<SmallTileStorePass, OperationPass<ModuleOp>> {
   MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(SmallTileStorePass)
@@ -536,6 +589,41 @@ struct TerminalStoreDistributionPass
 };
 } // namespace
 namespace mlir::triton::sycl {
+void planShortCopy(func::FuncOp function) {
+  function->removeAttr("sycl.short_copy_min_group");
+  SmallVector<affine::AffineForOp> phases;
+  for (auto loop : function.getOps<affine::AffineForOp>()) {
+    if (loop->hasAttr("sycl.short_copy_input") ||
+        loop->hasAttr("sycl.short_copy_output")) {
+      loop->removeAttr("sycl.short_copy_input");
+      loop->removeAttr("sycl.short_copy_output");
+      loop->removeAttr("sycl.distribute");
+      loop->removeAttr("sycl.distribution_depth");
+    }
+    phases.push_back(loop);
+  }
+  if (phases.size() != 2 || !function.getBody().hasOneBlock()) return;
+  // Only scalar address setup may separate the phases. Do not reschedule
+  // arbitrary programs with a reduction, alias, intervening read or reuse.
+  for (auto &op : function.front()) {
+    if (isa<affine::AffineForOp, memref::AllocOp, memref::ReinterpretCastOp, func::ReturnOp,
+            gpu::GlobalIdOp, affine::AffineApplyOp>(op)) continue;
+    if (isa<memref::DeallocOp>(op) && phases.back()->isBeforeInBlock(&op))
+      continue;
+    if (op.getName().getDialectNamespace() != "arith" ||
+        op.getNumRegions() || !isMemoryEffectFree(&op)) return;
+  }
+  // Small groups can lose to serial half copies on gfx906. Keep the
+  // original kernel below half a wave; specialize only direct entries.
+  auto module = function->getParentOfType<ModuleOp>();
+  if (!module || !SymbolTable::symbolKnownUseEmpty(function, module)) return;
+  if (planStore(phases.back(), StoreKind::ShortCopy, phases.front()))
+    function->setAttr("sycl.short_copy_min_group",
+                      Builder(function.getContext()).getI64IntegerAttr(32));
+}
+std::unique_ptr<OperationPass<ModuleOp>> createShortCopyDistributionPass() {
+  return std::make_unique<ShortCopyDistributionPass>();
+}
 bool planTerminalStoreDistribution(affine::AffineForOp loop) {
   return planStore(loop);
 }

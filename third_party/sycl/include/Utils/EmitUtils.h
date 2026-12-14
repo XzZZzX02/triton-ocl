@@ -537,6 +537,8 @@ private:
   /// Track local allocations for SYCL local_accessor generation
   SmallVector<memref::AllocOp, 4> localAllocs;
   uint64_t twoColumnLaunchLimit = 0;
+  uint64_t shortCopyMinGroup = 0;
+  bool serialShortCopy = false;
 
   unsigned numDSPs = 0;
 

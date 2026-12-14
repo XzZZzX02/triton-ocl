@@ -109,6 +109,14 @@ optimization is dedicated scalar/vector register tiling.
   prerequisites on the tested frontend. The [report](
   sycl-validation/small-tile-store/README.md) includes the 44 layouts,
   failed broader rules, controls and independent replay instructions.
+- The opt-in `sycl-short-copy-distribution` pass assigns both stages of
+  proven masked f16/f32 copies of 64–255 elements to a work-group of at
+  least 32 work-items. Smaller groups retain the original kernel. All 400
+  active regular timings improved (57.32% median reduction); 759 of 760
+  active pairs improved including launch boundaries and sparse repeats.
+  Matrix IR and SYCL were unchanged across 44 layouts and three shapes.
+  The [report](sycl-validation/short-copy/README.md) includes alias checks,
+  negative results, independent controls and two excluded runtime aborts.
 
 ## Next Work
 

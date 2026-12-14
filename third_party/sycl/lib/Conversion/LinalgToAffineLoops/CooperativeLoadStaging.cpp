@@ -373,15 +373,21 @@ static bool planStage(affine::AffineForOp root, Value operand = {}, scf::ForOp d
       return false;
     count = std::min(fullTile, count * std::min(fullTile, extent));
   }
-  // Keep the two opportunities disjoint. One gfx906 wave of independent
-  // masked reads can already amortize distribution for a shared operand.
+  // One gfx906 wave can amortize distribution for a masked operand or
+  // an entire copy whose terminal store was independently proved safe.
+  bool shortCopy = operand && !dot;
+  if (shortCopy && llvm::any_of(loops, [](affine::AffineForOp l) {
+        return l->hasAttr("sycl.scalar_memory_volatile");
+      }))
+    return false;
   if (operand) {
     auto type = alloc.getType().getElementType();
     auto mask = store.getValueToStore().getDefiningOp<scf::IfOp>();
-    if (count < waveSize || count >= fullTile || loops.size() < 2 ||
+    if (count < waveSize || count >= fullTile || (dot && loops.size() < 2) ||
         (!type.isF16() && !type.isF32()) || !mask ||
         mask->getBlock() != store->getBlock() || mask.getNumResults() != 1 ||
-        !feedsOperand(root, store, operand, dot))
+        (shortCopy ? store.getMemRef() != operand
+                   : !feedsOperand(root, store, operand, dot)))
       return false;
     auto load = mask.thenYield().getOperand(0).getDefiningOp<memref::LoadOp>();
     if (!load || load->getBlock() != mask.thenBlock() ||
@@ -399,9 +405,19 @@ static bool planStage(affine::AffineForOp root, Value operand = {}, scf::ForOp d
   unsigned reads = 0;
   DenseSet<Value> uniform;
   root.walk([&](Operation *op) {
-    for (Value operand : op->getOperands())
-      if (root.isDefinedOutsideOfLoop(operand) && operand != alloc.getResult() &&
-          !isGroupUniform(operand, function, uniform)) legal = false;
+    for (Value value : op->getOperands()) {
+      if (!root.isDefinedOutsideOfLoop(value) || value == alloc.getResult())
+        continue;
+      // A broadcast may have a hoisted external view. Prove all captured
+      // indices uniform; the load proof below still checks the source.
+      auto view = value.getDefiningOp<memref::ReinterpretCastOp>();
+      if (shortCopy && view && isa<memref::LoadOp>(op) &&
+          llvm::all_of(view->getOperands(), [&](Value arg) {
+            return isGroupUniform(arg, function, uniform);
+          }))
+        continue;
+      if (!isGroupUniform(value, function, uniform)) legal = false;
+    }
     if (isa<affine::AffineForOp>(op)) {
       if (!llvm::any_of(loops, [&](auto l) { return l.getOperation() == op; })) legal = false;
     } else if (isa<affine::AffineYieldOp, scf::YieldOp>(op)) {
@@ -432,6 +448,15 @@ static bool planStage(affine::AffineForOp root, Value operand = {}, scf::ForOp d
   if (!legal || !reads || (operand && reads != 1))
     return false;
   OpBuilder builder(store);
+  if (shortCopy) {
+    // Leave the original memref store in place. Only the paired planner
+    // may assign ownership here, even if WorkDistribution runs again.
+    root->setAttr("sycl.short_copy_input", builder.getUnitAttr());
+    root->setAttr("sycl.distribute", builder.getUnitAttr());
+    root->setAttr("sycl.distribution_depth",
+                  builder.getI64IntegerAttr(loops.size()));
+    return true;
+  }
   builder.create<affine::AffineStoreOp>(store.getLoc(), store.getValueToStore(),
                                         store.getMemRef(), store.getIndices());
   store.erase();
@@ -505,6 +530,9 @@ struct SmallTileStagingPass
 };
 } // namespace
 namespace mlir::triton::sycl {
+bool planShortCopyInput(affine::AffineForOp loop, Value buffer) {
+  return planStage(loop, buffer);
+}
 std::unique_ptr<OperationPass<ModuleOp>> createCooperativeLoadStagingPass() {
   return std::make_unique<CooperativeLoadStagingPass>();
 }

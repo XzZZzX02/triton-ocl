@@ -1,0 +1,356 @@
+{
+  "compiler": {
+    "third_party/sycl/backend/compiler.py": "bc38ea0efe15858261339c8bfd72e3825b55ad12f076149db8bb00167bfb54a9",
+    "third_party/sycl/include/Conversion/LinalgToAffineLoops/Passes.h": "719f008ca58655a19b14630d396355d9ad46d0837ae050db0ae15f1d8b790923",
+    "third_party/sycl/include/Utils/EmitUtils.h": "5271fa6a39658d964a4852ddec5082228c5c89677523f61508db5310913a4ae5",
+    "third_party/sycl/lib/Conversion/LinalgToAffineLoops/CooperativeLoadStaging.cpp": "386275b9cd034563ff84b6e4415ccd3ad1c22c2cb40e25f99e2c300d64176caf",
+    "third_party/sycl/lib/Conversion/LinalgToAffineLoops/SerialHalfCopyGuard.cpp": "8cbfe5a26fa468eec187c32b27a75612ca06f1fcfea869e3d42a055b84b719bb",
+    "third_party/sycl/lib/Conversion/LinalgToAffineLoops/TerminalStoreDistribution.cpp": "9be66b26053cc3b33b242992631090d1320117c0b5527125cb9174d95f279c35",
+    "third_party/sycl/lib/Conversion/LinalgToAffineLoops/WorkDistribution.cpp": "11433c8c009773569d8b6c6bda1acbde52442ed6970def77ab77397b28f77a96",
+    "third_party/sycl/tool/triton-sycl-translate/EmitSYCL.cpp": "f3c0393e15c6ae3cd8f43c89f32dbf161c497d7ad7ebe2ab6cd1391564dddb16",
+    "third_party/sycl/triton_sycl.cc": "3f454a8852411de0eb01f782ce175130ed677f30f986b5007caf7b3fff0f588b"
+  },
+  "contract_counts": {
+    "affine_store_contracts": 874,
+    "contract2": 201,
+    "cooperative_staging_contracts": 66,
+    "fp_contract_contracts": 409,
+    "half_store_contracts": 482,
+    "ordered_unroll_contracts": 71,
+    "serial_half_copy_contracts": 312,
+    "small-tile-staging": 51,
+    "small-tile-store": 83,
+    "terminal_store_contracts": 241,
+    "two_column_extended_contracts": 480
+  },
+  "diagnostics": {
+    "excluded_failures": [
+      23792630,
+      23792717
+    ],
+    "unguarded_half_local1_ratios": [
+      1.6940232240437159,
+      1.826963141025641,
+      1.9628485130111524,
+      1.970126629509573,
+      1.9882598039215686
+    ]
+  },
+  "distinct_active_launch_labels": 290,
+  "instructions": {
+    "distributed": 2,
+    "identical": 7
+  },
+  "jobs": {
+    "23792697": {
+      "active": {
+        "faster": 59,
+        "max_reduction_pct": 61.5394,
+        "median_reduction_pct": 34.205,
+        "min_reduction_pct": -0.8316,
+        "nonwinning_rounds": 14,
+        "pairs": 60,
+        "rounds": 420,
+        "tied": 0
+      },
+      "configurations": 120,
+      "node": "f04r1n12"
+    },
+    "23792698": {
+      "active": {
+        "faster": 50,
+        "max_reduction_pct": 68.6747,
+        "median_reduction_pct": 54.5004,
+        "min_reduction_pct": 37.7358,
+        "nonwinning_rounds": 0,
+        "pairs": 50,
+        "rounds": 350,
+        "tied": 0
+      },
+      "configurations": 141,
+      "node": "f12r3n05"
+    },
+    "23792702": {
+      "active": {
+        "faster": 60,
+        "max_reduction_pct": 60.9969,
+        "median_reduction_pct": 33.9865,
+        "min_reduction_pct": 2.0264,
+        "nonwinning_rounds": 4,
+        "pairs": 60,
+        "rounds": 420,
+        "tied": 0
+      },
+      "configurations": 120,
+      "node": "f12r3n05"
+    },
+    "23792703": {
+      "active": {
+        "faster": 50,
+        "max_reduction_pct": 68.5925,
+        "median_reduction_pct": 55.0739,
+        "min_reduction_pct": 29.2857,
+        "nonwinning_rounds": 0,
+        "pairs": 50,
+        "rounds": 350,
+        "tied": 0
+      },
+      "configurations": 141,
+      "node": "f12r3n12"
+    },
+    "23792713": {
+      "active": {
+        "faster": 70,
+        "max_reduction_pct": 70.6485,
+        "median_reduction_pct": 59.5167,
+        "min_reduction_pct": 35.2941,
+        "nonwinning_rounds": 0,
+        "pairs": 70,
+        "rounds": 490,
+        "tied": 0
+      },
+      "configurations": 220,
+      "node": "f04r1n12"
+    },
+    "23792715": {
+      "active": {
+        "faster": 70,
+        "max_reduction_pct": 72.341,
+        "median_reduction_pct": 61.0348,
+        "min_reduction_pct": 35.2564,
+        "nonwinning_rounds": 0,
+        "pairs": 70,
+        "rounds": 490,
+        "tied": 0
+      },
+      "configurations": 220,
+      "node": "f12r3n05"
+    },
+    "23792716": {
+      "active": {
+        "faster": 80,
+        "max_reduction_pct": 50.6667,
+        "median_reduction_pct": 30.9403,
+        "min_reduction_pct": 13.2754,
+        "nonwinning_rounds": 3,
+        "pairs": 80,
+        "rounds": 1200,
+        "tied": 0
+      },
+      "configurations": 80,
+      "node": "f12r3n05"
+    },
+    "23792718": {
+      "active": {
+        "faster": 80,
+        "max_reduction_pct": 70.1149,
+        "median_reduction_pct": 56.5215,
+        "min_reduction_pct": 31.7271,
+        "nonwinning_rounds": 0,
+        "pairs": 80,
+        "rounds": 560,
+        "tied": 0
+      },
+      "configurations": 160,
+      "node": "f12r3n18"
+    },
+    "23792720": {
+      "active": {
+        "faster": 80,
+        "max_reduction_pct": 68.0777,
+        "median_reduction_pct": 57.4432,
+        "min_reduction_pct": 36.25,
+        "nonwinning_rounds": 0,
+        "pairs": 80,
+        "rounds": 560,
+        "tied": 0
+      },
+      "configurations": 160,
+      "node": "f13r1n06"
+    },
+    "23792733": {
+      "active": {
+        "faster": 80,
+        "max_reduction_pct": 47.5862,
+        "median_reduction_pct": 26.0244,
+        "min_reduction_pct": 12.7273,
+        "nonwinning_rounds": 7,
+        "pairs": 80,
+        "rounds": 1200,
+        "tied": 0
+      },
+      "configurations": 80,
+      "node": "f12r3n12"
+    },
+    "23792738": {
+      "active": {
+        "faster": 80,
+        "max_reduction_pct": 36.9141,
+        "median_reduction_pct": 20.9229,
+        "min_reduction_pct": 0.8403,
+        "nonwinning_rounds": 18,
+        "pairs": 80,
+        "rounds": 1200,
+        "tied": 0
+      },
+      "configurations": 80,
+      "node": "f04r1n12"
+    },
+    "23792826": {
+      "active": null,
+      "configurations": 8,
+      "node": "f12r3n05"
+    },
+    "23792827": {
+      "active": null,
+      "configurations": 8,
+      "node": "f04r1n12"
+    }
+  },
+  "matrices": {
+    "markers": {
+      "accumulator_init_forwarded": 132,
+      "cooperative_load_staging": 132,
+      "ordered_reduction_unroll": 110,
+      "register_tile_rows": 44,
+      "small_tile_staging": 44,
+      "small_tile_store": 22,
+      "terminal_store_distribution": 88,
+      "two_column_launch_guard": 22
+    },
+    "previous_commit": 44,
+    "unchanged": 132
+  },
+  "repeat_ratios": {
+    "1x1x64-f32-dense-dense-plain-full-g96-32x1x1-empty": [
+      [
+        23792697,
+        1.0083161157024794
+      ],
+      [
+        23792702,
+        0.7346938775510204
+      ],
+      [
+        23792716,
+        0.7346938775510204
+      ],
+      [
+        23792733,
+        0.7833333333333333
+      ],
+      [
+        23792738,
+        0.752637591559707
+      ]
+    ]
+  },
+  "timing": {
+    "active": {
+      "faster": 759,
+      "max_reduction_pct": 72.341,
+      "median_reduction_pct": 42.7427,
+      "min_reduction_pct": -0.8316,
+      "nonwinning_rounds": 46,
+      "pairs": 760,
+      "rounds": 7240,
+      "tied": 0
+    },
+    "boundary": {
+      "faster": 119,
+      "max_reduction_pct": 61.5394,
+      "median_reduction_pct": 34.202,
+      "min_reduction_pct": -0.8316,
+      "nonwinning_rounds": 18,
+      "pairs": 120,
+      "rounds": 840,
+      "tied": 0
+    },
+    "large_repeat": {
+      "faster": 1,
+      "max_reduction_pct": 0.0058,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -1.2195,
+      "nonwinning_rounds": 197,
+      "pairs": 16,
+      "rounds": 240,
+      "tied": 12
+    },
+    "regular": {
+      "faster": 400,
+      "max_reduction_pct": 72.341,
+      "median_reduction_pct": 57.3216,
+      "min_reduction_pct": 29.2857,
+      "nonwinning_rounds": 0,
+      "pairs": 400,
+      "rounds": 2800,
+      "tied": 0
+    },
+    "regular/alone": {
+      "faster": 60,
+      "max_reduction_pct": 66.5281,
+      "median_reduction_pct": 57.6384,
+      "min_reduction_pct": 31.7271,
+      "nonwinning_rounds": 0,
+      "pairs": 60,
+      "rounds": 420,
+      "tied": 0
+    },
+    "regular/f16": {
+      "faster": 200,
+      "max_reduction_pct": 72.341,
+      "median_reduction_pct": 60.0765,
+      "min_reduction_pct": 33.758,
+      "nonwinning_rounds": 0,
+      "pairs": 200,
+      "rounds": 1400,
+      "tied": 0
+    },
+    "regular/f32": {
+      "faster": 200,
+      "max_reduction_pct": 69.4988,
+      "median_reduction_pct": 55.3859,
+      "min_reduction_pct": 29.2857,
+      "nonwinning_rounds": 0,
+      "pairs": 200,
+      "rounds": 1400,
+      "tied": 0
+    },
+    "small_group_fallback": {
+      "faster": 16,
+      "max_reduction_pct": 1.4084,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -1.2157,
+      "nonwinning_rounds": 395,
+      "pairs": 80,
+      "rounds": 560,
+      "tied": 50
+    },
+    "sparse": {
+      "faster": 240,
+      "max_reduction_pct": 50.6667,
+      "median_reduction_pct": 26.0829,
+      "min_reduction_pct": 0.8403,
+      "nonwinning_rounds": 28,
+      "pairs": 240,
+      "rounds": 3600,
+      "tied": 0
+    },
+    "static_fallback": {
+      "faster": 24,
+      "max_reduction_pct": 8.2374,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -25.2784,
+      "nonwinning_rounds": 583,
+      "pairs": 120,
+      "rounds": 840,
+      "tied": 72
+    }
+  },
+  "totals": {
+    "aliases": 248,
+    "checked_elements": 231419772,
+    "configurations": 1538,
+    "timed_events": 2424480
+  }
+}

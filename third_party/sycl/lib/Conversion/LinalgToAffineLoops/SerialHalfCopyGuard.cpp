@@ -41,7 +41,8 @@ static CopyGuard classifyCopy(Operation *load, Operation *store, Value from,
   for (Operation *parent = store->getParentOp(); parent;
        parent = parent->getParentOp())
     if (parent->hasAttr("sycl.distribute")) {
-      if (parent->hasAttr("sycl.half_store_distribution") &&
+      if ((parent->hasAttr("sycl.half_store_distribution") ||
+           parent->hasAttr("sycl.short_copy_output")) &&
           isExternalHalfView(to))
         protectedOutput = true;
       else if (isLocalHalf(to))
