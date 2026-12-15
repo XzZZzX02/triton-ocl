@@ -61,6 +61,9 @@ void init_triton_sycl_passes_memir(py::module &&m) {
   m.def("short_copy_distribution", [](mlir::PassManager &pm) {
     pm.addPass(mlir::triton::sycl::createShortCopyDistributionPass());
   });
+  m.def("strided_copy_distribution", [](mlir::PassManager &pm) {
+    pm.addPass(mlir::triton::sycl::createStridedCopyDistributionPass());
+  });
   m.def("cooperative_load_staging", [](mlir::PassManager &pm) {
     pm.addPass(mlir::triton::sycl::createCooperativeLoadStagingPass());
   });

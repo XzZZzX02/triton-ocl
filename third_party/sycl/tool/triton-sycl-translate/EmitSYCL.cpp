@@ -9,6 +9,7 @@
 #include "Utils/EmitUtils.h"
 #include "Utils/EmitNumericSupport.h"
 #include "Utils/HalfWidening.h"
+#include "Utils/StridedCopy.h"
 #include "llvm/Support/CommandLine.h"
 #include <functional>
 #include <optional>
@@ -1802,6 +1803,25 @@ void ModuleEmitter::emitHostWrapper(func::FuncOp func) {
   if (state.target != EmitTarget::SYCL)
     return;
 
+  std::optional<mlir::triton::sycl::StridedCopyLayout> layout;
+  bool invalid = false;
+  func.walk([&](affine::AffineForOp loop) {
+    if (!loop->hasAttr("sycl.strided_copy")) return;
+    SmallVector<memref::StoreOp> stores;
+    loop.walk([&](memref::StoreOp store) { stores.push_back(store); });
+    if (!shortCopyMinGroup || !loop->hasAttr("sycl.short_copy_output") ||
+        stores.size() != 1 || layout) {
+      invalid = true;
+      return;
+    }
+    layout = mlir::triton::sycl::stridedCopyLayout(loop, stores.front());
+    if (!layout) invalid = true;
+  });
+  if (invalid) {
+    emitError(func, "invalid strided copy dispatch");
+    return;
+  }
+
   // Scan for local allocations again (or reuse localAllocs if scope is
   // preserved, but best to rescan to be safe/stateless)
   auto hostLocalAllocs = localAllocs;
@@ -1896,13 +1916,61 @@ void ModuleEmitter::emitHostWrapper(func::FuncOp func) {
       indent() << "});\n";
     };
     if (twoColumnLaunchLimit || shortCopyMinGroup) {
+      if (layout) {
+        // Work in the smallest address ring. Unsigned negation handles
+        // INT_MIN and the pre-multiply check bounds every intermediate.
+        indent() << "auto disjoint_strides = [&]() {\n";
+        addIndent();
+        indent() << "constexpr uint64_t mask = "
+                 << ((uint64_t(1) << layout->bits) - 1) << "ULL;\n";
+        indent() << "struct Axis { uint64_t stride, steps; } axes[] = {\n";
+        addIndent();
+        for (const auto &axis : layout->axes) {
+          indent() << "{";
+          if (axis.argument) os << "uint64_t(" << getName(axis.argument) << ")";
+          else os << uint64_t(axis.constant) << "ULL";
+          os << ", " << (axis.extent - 1) << "ULL},\n";
+        }
+        reduceIndent();
+        indent() << "};\n";
+        indent() << "for (auto &a : axes) a.stride = std::min(a.stride & mask, -a.stride & mask);\n";
+        // Sort up to three dimensions by magnitude. Only interleaved
+        // spans need the more expensive divisibility test below.
+        for (unsigned i = 1; i < layout->axes.size(); ++i)
+          for (unsigned j = i; j > 0; --j)
+            indent() << "if (axes[" << j << "].stride < axes[" << j - 1
+                     << "].stride) std::swap(axes[" << j << "], axes[" << j - 1
+                     << "]);\n";
+        // A displacement from earlier axes is a multiple of their gcd.
+        // Cancellation needs at least g/gcd(g,stride) steps along this
+        // axis, within both the iteration bounds and the previous span.
+        os << R"CPP(    uint64_t span = 0;
+    for (unsigned i = 0; i < sizeof(axes)/sizeof(axes[0]); ++i) {
+      auto a = axes[i];
+      if (!a.stride || a.stride > (mask - span) / a.steps) return false;
+      if (a.stride <= span) {
+        auto gcd = [](uint64_t x, uint64_t y) {
+          while (y) { auto r = x % y; x = y; y = r; }
+          return x;
+        };
+        uint64_t g = axes[0].stride;
+        for (unsigned j = 1; j < i; ++j) g = gcd(g, axes[j].stride);
+        if (g / gcd(g, a.stride) <= std::min(a.steps, span / a.stride)) return false;
+      }
+      span += a.stride * a.steps;
+    }
+    return true;
+)CPP";
+        reduceIndent();
+        indent() << "};\n";
+      }
       // Distinct kernels keep the two schedules' register allocation and
       // instruction scheduling independent. Dispatch precedes the event.
       if (profile) indent() << "sycl::event kernel_event;\n";
       indent() << "if (blockX * blockY * blockZ ";
       if (shortCopyMinGroup) os << ">= " << shortCopyMinGroup;
       else os << "== " << twoColumnLaunchLimit;
-      os << "ULL) {\n";
+      os << (layout ? "ULL && disjoint_strides()) {\n" : "ULL) {\n");
       addIndent();
       emitSubmission(true);
       reduceIndent();

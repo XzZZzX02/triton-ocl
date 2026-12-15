@@ -1,4 +1,5 @@
 #include "sycl/include/Conversion/LinalgToAffineLoops/Passes.h"
+#include "sycl/include/Utils/StridedCopy.h"
 #include "mlir/Dialect/Affine/IR/AffineOps.h"
 #include "mlir/Dialect/Arith/IR/Arith.h"
 #include "mlir/Dialect/Func/IR/FuncOps.h"
@@ -263,7 +264,7 @@ static bool uniqueShortAddresses(const LinearForm &form,
   return std::adjacent_find(offsets.begin(), offsets.end()) == offsets.end();
 }
 
-enum class StoreKind { Wide, Half, SmallTile, ShortCopy };
+enum class StoreKind { Wide, Half, SmallTile, ShortCopy, StridedCopy };
 
 // Keep at least eight loop iterations even at the largest ordered-unroll
 // factor. Shorter scalar and two-column reductions both lost unroll gains
@@ -400,7 +401,8 @@ static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide
                       affine::AffineForOp input = {}) {
   bool half = kind == StoreKind::Half;
   bool small = kind == StoreKind::SmallTile;
-  bool copy = kind == StoreKind::ShortCopy;
+  bool strided = kind == StoreKind::StridedCopy;
+  bool copy = kind == StoreKind::ShortCopy || strided;
   StringRef marker = copy ? "sycl.short_copy_output" :
                      small ? "sycl.small_tile_store" :
                      half ? "sycl.half_store_distribution" :
@@ -516,15 +518,19 @@ static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide
   // The pre-existing wide arithmetic-address domain is unchanged.
   // A depth bound alone does not bound repeated traversal of a shared SSA DAG.
   // Exhausting this analysis budget conservatively retains the serial path.
-  unsigned budget = 1024;
-  auto form = addressForm(offset, root, loops, function, uniform, 0, half, budget);
-  // Account for element-to-byte scaling of the 64-bit target pointer.
-  unsigned pointerBits = half ? 63 :
-      (element.isF64() || element.isInteger(64) ? 61 : 62);
-  if (!form) return false;
-  if (copy ? !uniqueShortAddresses(*form, loops, pointerBits, total)
-           : !uniqueAddresses(*form, loops, pointerBits))
-    return false;
+  if (strided) {
+    if (!mlir::triton::sycl::stridedCopyLayout(root, store)) return false;
+  } else {
+    unsigned budget = 1024;
+    auto form = addressForm(offset, root, loops, function, uniform, 0, half, budget);
+    // Account for element-to-byte scaling of the 64-bit target pointer.
+    unsigned pointerBits = half ? 63 :
+        (element.isF64() || element.isInteger(64) ? 61 : 62);
+    if (!form) return false;
+    if (copy ? !uniqueShortAddresses(*form, loops, pointerBits, total)
+             : !uniqueAddresses(*form, loops, pointerBits))
+      return false;
+  }
   // Commit the schedules together. Failed output proofs must never change
   // the read phase. Its trailing barrier fences both address spaces.
   if (copy && (!input || !mlir::triton::sycl::planShortCopyInput(
@@ -536,6 +542,7 @@ static bool planStore(affine::AffineForOp root, StoreKind kind = StoreKind::Wide
   root->setAttr("sycl.distribute", builder.getUnitAttr());
   root->setAttr("sycl.distribution_depth", builder.getI64IntegerAttr(loops.size()));
   root->setAttr(marker, builder.getUnitAttr());
+  if (strided) root->setAttr("sycl.strided_copy", builder.getUnitAttr());
   if (half) {
     // The optimizer's standalone output must already emit safe copies. The
     // final guard pass later re-plans these attributes after all scheduling.
@@ -554,7 +561,21 @@ struct ShortCopyDistributionPass
   }
   void runOnOperation() override {
     for (auto function : getOperation().getOps<func::FuncOp>())
-      mlir::triton::sycl::planShortCopy(function);
+      mlir::triton::sycl::planShortCopy(
+          function, mlir::triton::sycl::CopySchedule::Static);
+  }
+};
+struct StridedCopyDistributionPass
+    : PassWrapper<StridedCopyDistributionPass, OperationPass<ModuleOp>> {
+  MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(StridedCopyDistributionPass)
+  StringRef getArgument() const final { return "sycl-strided-copy-distribution"; }
+  StringRef getDescription() const final {
+    return "Specialize masked copies on disjoint runtime strides";
+  }
+  void runOnOperation() override {
+    for (auto function : getOperation().getOps<func::FuncOp>())
+      mlir::triton::sycl::planShortCopy(
+          function, mlir::triton::sycl::CopySchedule::Strided);
   }
 };
 struct SmallTileStorePass
@@ -589,12 +610,20 @@ struct TerminalStoreDistributionPass
 };
 } // namespace
 namespace mlir::triton::sycl {
-void planShortCopy(func::FuncOp function) {
+void planShortCopy(func::FuncOp function, CopySchedule schedule) {
+  bool tryStatic = schedule == CopySchedule::Static;
+  bool tryStrided = schedule == CopySchedule::Strided;
   function->removeAttr("sycl.short_copy_min_group");
   SmallVector<affine::AffineForOp> phases;
   for (auto loop : function.getOps<affine::AffineForOp>()) {
     if (loop->hasAttr("sycl.short_copy_input") ||
         loop->hasAttr("sycl.short_copy_output")) {
+      if (loop->hasAttr("sycl.short_copy_output")) {
+        // Preserve the other pass's request, but re-prove its legality.
+        if (loop->hasAttr("sycl.strided_copy")) tryStrided = true;
+        else tryStatic = true;
+      }
+      loop->removeAttr("sycl.strided_copy");
       loop->removeAttr("sycl.short_copy_input");
       loop->removeAttr("sycl.short_copy_output");
       loop->removeAttr("sycl.distribute");
@@ -617,9 +646,13 @@ void planShortCopy(func::FuncOp function) {
   // original kernel below half a wave; specialize only direct entries.
   auto module = function->getParentOfType<ModuleOp>();
   if (!module || !SymbolTable::symbolKnownUseEmpty(function, module)) return;
-  if (planStore(phases.back(), StoreKind::ShortCopy, phases.front()))
+  if ((tryStatic && planStore(phases.back(), StoreKind::ShortCopy, phases.front())) ||
+      (tryStrided && planStore(phases.back(), StoreKind::StridedCopy, phases.front())))
     function->setAttr("sycl.short_copy_min_group",
                       Builder(function.getContext()).getI64IntegerAttr(32));
+}
+std::unique_ptr<OperationPass<ModuleOp>> createStridedCopyDistributionPass() {
+  return std::make_unique<StridedCopyDistributionPass>();
 }
 std::unique_ptr<OperationPass<ModuleOp>> createShortCopyDistributionPass() {
   return std::make_unique<ShortCopyDistributionPass>();

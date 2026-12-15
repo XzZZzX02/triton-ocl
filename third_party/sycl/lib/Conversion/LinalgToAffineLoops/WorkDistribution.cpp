@@ -148,7 +148,8 @@ struct WorkDistributionPass
     for (auto loop : smallStores)
       mlir::triton::sycl::planSmallTileStore(loop);
     for (auto function : shortCopies)
-      mlir::triton::sycl::planShortCopy(function);
+      mlir::triton::sycl::planShortCopy(
+          function, mlir::triton::sycl::CopySchedule::Recheck);
   }
 };
 }

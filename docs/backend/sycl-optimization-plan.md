@@ -117,6 +117,16 @@ optimization is dedicated scalar/vector register tiling.
   Matrix IR and SYCL were unchanged across 44 layouts and three shapes.
   The [report](sycl-validation/short-copy/README.md) includes alias checks,
   negative results, independent controls and two excluded runtime aborts.
+- The opt-in `sycl-strided-copy-distribution` pass extends this domain
+  to runtime output strides. It proves injectivity with an overflow-safe
+  span and GCD test at launch. Unknown layouts and small groups keep the
+  serial kernel. Across 800 active dfcs pairs, 789 improved, four tied and
+  seven slowed (44.09% median duration reduction). Repeated measurements
+  favored the pass for all 336 distinct active launch labels. The three
+  fallback classes had median ratio 1.00. Four-way replay preserved all
+  40 static matches, and 132 matrix pairs kept identical MEMIR and SYCL.
+  The [report](sycl-validation/stride-copy/README.md) records the 97,740
+  host checks, timing outliers and order-balanced repeats.
 
 ## Next Work
 

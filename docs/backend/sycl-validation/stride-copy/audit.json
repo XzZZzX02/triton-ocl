@@ -1,0 +1,976 @@
+{
+  "build": {
+    "binaries": {
+      "python/triton/_C/libtriton.so": "ec5cef23448798ee13a36ccc9eaf47bc72fd56f0a5d4f31186f97b9c7ed2ffce",
+      "python/triton/_C/triton-sycl-translate": "c53e3401f54c4289c6187e59d2c387ba05cc0c562769162d39d9358f3d1d8c41"
+    },
+    "compiler": {
+      "third_party/sycl/backend/compiler.py": "df460d0cb592ed214dc52b9588b4d38e1872205dfde8b200f1c9228ce8cb4f3e",
+      "third_party/sycl/include/Conversion/LinalgToAffineLoops/Passes.h": "f9959b28ba1c4869475f5161f3c11147f28c9ee2b28a15fb427dc2ea0499dfce",
+      "third_party/sycl/include/Utils/StridedCopy.h": "d3a9b49b438d0d1b4475b175c3c6ad3588661dcaa3a40338412044f4f987fe56",
+      "third_party/sycl/lib/Conversion/LinalgToAffineLoops/TerminalStoreDistribution.cpp": "e8b47620d5e005c827cb678017dc31491c77e4a880673ce6f9e3331408788ab5",
+      "third_party/sycl/lib/Conversion/LinalgToAffineLoops/WorkDistribution.cpp": "f87503de1806caa585563433dd4c0346bf27de1a4dbe70a217a761acca773640",
+      "third_party/sycl/tool/triton-sycl-translate/EmitSYCL.cpp": "49e87329acf32b7867bbc485efbb3303c09ce1ce5681b1190870fb24df6840e7",
+      "third_party/sycl/triton_sycl.cc": "777e290f2d0d2788b87edf61d0cf7abb87aa989aa96f75bc9808138703125f38"
+    },
+    "harness": {
+      "compile-dfcs.sh": "1755668c9a4f52d69d45853a3a807b46847e4eaa466ab6ec3016ee4f7798b64a",
+      "dot_controls.py": "a67fb0c231f456798acd8ff1061965d432e190b1a61f6d855251f64d26a589c7",
+      "driver.cpp": "138dcd6b9219bc99857e6e9acc41a2e83267b7ba4923fdec40bff28f1c66db0d",
+      "generate.py": "d28249f0527347a4b114a7751e48d3ba9f3c34145256dc181e7710ac969e54fd",
+      "measure-dfcs.sbatch": "2da03422964a646803180013a2e0e14c35d50b6de7f0604f9724cc1d95daa4ce",
+      "offline-isa-dfcs.sh": "faf807870bc9c4168a6c7ef7bff20949ab7488388131cdf8e34ef778812dc956",
+      "oracle.py": "732ed3a33ffab6ac91d8f3c3e6e35d1b567b2bd44f85e2ea7a2523ddf2506a67",
+      "proofs.py": "7806d73a97ebf2b5195423787db852d30c68d4ed3bb3ce247742cd7991d7d1a7",
+      "replay.py": "fa52626abcf0cadef89445baa322c8f8a7f330b314d20ac66b4959e02d95c423"
+    }
+  },
+  "contract_counts": {
+    "affine_store_contracts": 874,
+    "cooperative_staging_contracts": 66,
+    "fp_contract_contracts": 409,
+    "half_store_contracts": 482,
+    "ordered_unroll_contracts": 71,
+    "serial_half_copy_contracts": 312,
+    "short-copy": 201,
+    "small-tile-staging": 51,
+    "small-tile-store": 83,
+    "strided-copy": 186,
+    "terminal_store_contracts": 241,
+    "two_column_extended_contracts": 480
+  },
+  "control_repeats_over_two_percent": {
+    "1x1x32-f16-dense-all-full-g96-32x1x1-empty-pad": [
+      [
+        23792957,
+        0.7959821428571429
+      ],
+      [
+        23792958,
+        1.0
+      ]
+    ],
+    "1x1x32-f16-dense-all-full-g96-64x1x1-full-dense": [
+      [
+        23792943,
+        0.8444516457571408
+      ],
+      [
+        23792947,
+        1.0
+      ]
+    ],
+    "1x8x16-f16-trans-all-disabled-g96-48x1x1-full-reverse": [
+      [
+        23792943,
+        1.0000209030100335
+      ],
+      [
+        23792947,
+        0.9699002947262808
+      ]
+    ],
+    "1x8x16-f16-trans-all-disabled-g96-64x1x1-full-interleave": [
+      [
+        23792943,
+        1.0067112686395001
+      ],
+      [
+        23792947,
+        0.978328173374613
+      ]
+    ],
+    "1x8x16-f16-trans-all-disabled-g96-64x1x1-unit-overlap": [
+      [
+        23792943,
+        1.0
+      ],
+      [
+        23792947,
+        1.0227272727272727
+      ],
+      [
+        23792981,
+        1.0
+      ],
+      [
+        23792983,
+        1.0
+      ]
+    ],
+    "1x8x16-f16-trans-holes-full-g96-31x1x1-full-dense": [
+      [
+        23792943,
+        1.0948455459770114
+      ],
+      [
+        23792947,
+        0.9050147589914415
+      ],
+      [
+        23792981,
+        0.9927253199469002
+      ],
+      [
+        23792983,
+        0.99928367403587
+      ]
+    ],
+    "1x8x16-f16-trans-holes-full-g96-64x1x1-unit-overlap": [
+      [
+        23792943,
+        1.3931251836222323
+      ],
+      [
+        23792947,
+        0.7553516819571865
+      ],
+      [
+        23792981,
+        1.0064461569451588
+      ],
+      [
+        23792983,
+        0.9812171517603785
+      ]
+    ],
+    "1x8x16-f16-trans-holes-full-g96-64x1x1-unit-zero": [
+      [
+        23792943,
+        1.5902259077467151
+      ],
+      [
+        23792947,
+        0.607350319204003
+      ],
+      [
+        23792981,
+        1.019481994434018
+      ],
+      [
+        23792983,
+        1.0027965327819275
+      ]
+    ],
+    "1x8x16-f32-trans-all-disabled-g96-128x1x1-full-skip": [
+      [
+        23792943,
+        1.019506359708015
+      ],
+      [
+        23792947,
+        0.9293912639405204
+      ]
+    ],
+    "1x8x16-f32-trans-all-disabled-g96-48x1x1-full-reverse": [
+      [
+        23792943,
+        0.9930315106378346
+      ],
+      [
+        23792947,
+        0.9581521351678906
+      ]
+    ],
+    "1x8x16-f32-trans-all-disabled-g96-64x1x1-full-dense": [
+      [
+        23792943,
+        1.072872649983553
+      ],
+      [
+        23792947,
+        1.0075422932330826
+      ]
+    ],
+    "1x8x16-f32-trans-holes-full-g96-31x1x1-full-dense": [
+      [
+        23792943,
+        1.177910699564809
+      ],
+      [
+        23792947,
+        0.875663860103627
+      ],
+      [
+        23792981,
+        1.0077118602461856
+      ],
+      [
+        23792983,
+        0.9947296185908843
+      ]
+    ],
+    "1x8x16-f32-trans-holes-full-g96-64x1x1-unit-overlap": [
+      [
+        23792943,
+        1.4747774480712166
+      ],
+      [
+        23792947,
+        0.6040643063583815
+      ],
+      [
+        23792981,
+        1.0087597429760482
+      ],
+      [
+        23792983,
+        0.9890224982707823
+      ]
+    ],
+    "1x8x16-f32-trans-holes-full-g96-64x1x1-unit-zero": [
+      [
+        23792943,
+        1.6009002035492101
+      ],
+      [
+        23792947,
+        0.6512968299711815
+      ],
+      [
+        23792981,
+        1.0046962945715037
+      ],
+      [
+        23792983,
+        0.9930749112121053
+      ]
+    ],
+    "1x8x8-f16-negative-all-alone-g96-64x1x1-unit-overlap": [
+      [
+        23792943,
+        1.0
+      ],
+      [
+        23792947,
+        1.0
+      ],
+      [
+        23792981,
+        1.0
+      ],
+      [
+        23792983,
+        0.9762516585374239
+      ]
+    ],
+    "2x4x8-f16-negative-holes-full-g96-64x1x1-unit-overlap": [
+      [
+        23792943,
+        1.0
+      ],
+      [
+        23792947,
+        1.0
+      ],
+      [
+        23792981,
+        1.0
+      ],
+      [
+        23792983,
+        1.0368338178294574
+      ]
+    ],
+    "2x4x8-f32-negative-holes-full-g96-64x1x1-unit-overlap": [
+      [
+        23792943,
+        0.9857719072736137
+      ],
+      [
+        23792947,
+        1.0
+      ],
+      [
+        23792981,
+        1.0
+      ],
+      [
+        23792983,
+        1.0218184703268804
+      ]
+    ],
+    "4x4x8-f16-reverse-holes-full-g96-31x1x1-full-dense": [
+      [
+        23792943,
+        1.0595424107142857
+      ],
+      [
+        23792947,
+        1.0030580455266527
+      ],
+      [
+        23792981,
+        1.0073485755197027
+      ],
+      [
+        23792983,
+        0.9960850086209747
+      ]
+    ],
+    "4x4x8-f16-reverse-holes-full-g96-64x1x1-unit-overlap": [
+      [
+        23792943,
+        1.3257826418936116
+      ],
+      [
+        23792947,
+        0.7607869206639384
+      ],
+      [
+        23792981,
+        1.0052243201639537
+      ],
+      [
+        23792983,
+        1.001921683933873
+      ]
+    ],
+    "4x4x8-f16-reverse-holes-full-g96-64x1x1-unit-zero": [
+      [
+        23792943,
+        1.2735922390472934
+      ],
+      [
+        23792947,
+        0.9906929045490606
+      ],
+      [
+        23792981,
+        0.994109689877787
+      ],
+      [
+        23792983,
+        0.9980101679052962
+      ]
+    ],
+    "4x4x8-f32-reverse-holes-full-g96-31x1x1-full-dense": [
+      [
+        23792943,
+        1.1142857142857143
+      ],
+      [
+        23792947,
+        0.831553617085276
+      ],
+      [
+        23792981,
+        0.9968137969507725
+      ],
+      [
+        23792983,
+        0.9961950155138569
+      ]
+    ],
+    "4x4x8-f32-reverse-holes-full-g96-64x1x1-unit-overlap": [
+      [
+        23792943,
+        1.2888200431034482
+      ],
+      [
+        23792947,
+        0.8114688552188553
+      ],
+      [
+        23792981,
+        1.0073297401243178
+      ],
+      [
+        23792983,
+        0.9999943694327766
+      ]
+    ],
+    "4x4x8-f32-reverse-holes-full-g96-64x1x1-unit-zero": [
+      [
+        23792943,
+        1.2832618025751072
+      ],
+      [
+        23792947,
+        0.7766666666666666
+      ],
+      [
+        23792981,
+        1.001934235976789
+      ],
+      [
+        23792983,
+        1.0199612562044338
+      ]
+    ]
+  },
+  "dispatch": {
+    "span": {
+      "chosen": 13713,
+      "collisions": 41958,
+      "total": 97740,
+      "unique": 55782
+    },
+    "span_and_gcd": {
+      "chosen": 20010,
+      "collisions": 41958,
+      "total": 97740,
+      "unique": 55782
+    }
+  },
+  "distinct_active_labels": 336,
+  "instructions": {
+    "distributed": 3,
+    "identical": 9
+  },
+  "jobs": {
+    "23792932": {
+      "active": {
+        "faster": 51,
+        "max_reduction_pct": 62.1544,
+        "median_reduction_pct": 49.794,
+        "min_reduction_pct": 0.0,
+        "nonwinning_rounds": 6,
+        "pairs": 52,
+        "rounds": 364,
+        "tied": 1
+      },
+      "configurations": 106,
+      "node": "f04r1n12"
+    },
+    "23792934": {
+      "active": {
+        "faster": 52,
+        "max_reduction_pct": 64.4596,
+        "median_reduction_pct": 46.9984,
+        "min_reduction_pct": 17.5484,
+        "nonwinning_rounds": 1,
+        "pairs": 52,
+        "rounds": 364,
+        "tied": 0
+      },
+      "configurations": 106,
+      "node": "f05r1n11"
+    },
+    "23792943": {
+      "active": {
+        "faster": 106,
+        "max_reduction_pct": 70.5439,
+        "median_reduction_pct": 45.1098,
+        "min_reduction_pct": -2.5424,
+        "nonwinning_rounds": 17,
+        "pairs": 108,
+        "rounds": 756,
+        "tied": 0
+      },
+      "configurations": 296,
+      "node": "f04r1n12"
+    },
+    "23792947": {
+      "active": {
+        "faster": 106,
+        "max_reduction_pct": 67.1706,
+        "median_reduction_pct": 44.4428,
+        "min_reduction_pct": -0.7937,
+        "nonwinning_rounds": 19,
+        "pairs": 108,
+        "rounds": 756,
+        "tied": 1
+      },
+      "configurations": 296,
+      "node": "f05r1n11"
+    },
+    "23792950": {
+      "active": {
+        "faster": 72,
+        "max_reduction_pct": 64.3117,
+        "median_reduction_pct": 43.264,
+        "min_reduction_pct": 16.5163,
+        "nonwinning_rounds": 0,
+        "pairs": 72,
+        "rounds": 1080,
+        "tied": 0
+      },
+      "configurations": 72,
+      "node": "f12r3n05"
+    },
+    "23792952": {
+      "active": {
+        "faster": 72,
+        "max_reduction_pct": 64.4352,
+        "median_reduction_pct": 39.1752,
+        "min_reduction_pct": 15.9292,
+        "nonwinning_rounds": 1,
+        "pairs": 72,
+        "rounds": 1080,
+        "tied": 0
+      },
+      "configurations": 72,
+      "node": "f12r3n12"
+    },
+    "23792957": {
+      "active": {
+        "faster": 123,
+        "max_reduction_pct": 64.8944,
+        "median_reduction_pct": 36.8758,
+        "min_reduction_pct": -1.4882,
+        "nonwinning_rounds": 84,
+        "pairs": 126,
+        "rounds": 1890,
+        "tied": 1
+      },
+      "configurations": 180,
+      "node": "f04r1n12"
+    },
+    "23792958": {
+      "active": {
+        "faster": 126,
+        "max_reduction_pct": 65.1014,
+        "median_reduction_pct": 45.1357,
+        "min_reduction_pct": 16.6658,
+        "nonwinning_rounds": 1,
+        "pairs": 126,
+        "rounds": 1890,
+        "tied": 0
+      },
+      "configurations": 180,
+      "node": "f12r3n05"
+    },
+    "23792981": {
+      "active": {
+        "faster": 42,
+        "max_reduction_pct": 64.2847,
+        "median_reduction_pct": 32.8373,
+        "min_reduction_pct": 3.1836,
+        "nonwinning_rounds": 11,
+        "pairs": 42,
+        "rounds": 672,
+        "tied": 0
+      },
+      "configurations": 114,
+      "node": "f04r1n12"
+    },
+    "23792983": {
+      "active": {
+        "faster": 39,
+        "max_reduction_pct": 64.3364,
+        "median_reduction_pct": 32.712,
+        "min_reduction_pct": -1.995,
+        "nonwinning_rounds": 70,
+        "pairs": 42,
+        "rounds": 672,
+        "tied": 1
+      },
+      "configurations": 114,
+      "node": "f05r1n11"
+    }
+  },
+  "nonwinning_active_repeats": {
+    "1x1x64-f16-dense-all-full-g96-256x1x1-empty-pad": [
+      [
+        23792932,
+        1.0
+      ],
+      [
+        23792934,
+        0.8245161997697494
+      ],
+      [
+        23792950,
+        0.8173913043478261
+      ],
+      [
+        23792952,
+        0.8288851351351352
+      ]
+    ],
+    "1x8x8-f16-negative-all-alone-g96-1024x1x1-empty-pad": [
+      [
+        23792957,
+        0.8016528925619835
+      ],
+      [
+        23792958,
+        0.8151357596764875
+      ],
+      [
+        23792981,
+        0.8091253443526171
+      ],
+      [
+        23792983,
+        1.0
+      ]
+    ],
+    "1x8x8-f16-negative-all-alone-g96-256x1x1-empty-pad": [
+      [
+        23792943,
+        1.0254237288135593
+      ],
+      [
+        23792947,
+        1.007936507936508
+      ],
+      [
+        23792957,
+        0.9751562419296524
+      ],
+      [
+        23792958,
+        0.8103550455255644
+      ],
+      [
+        23792981,
+        0.8087228260869566
+      ],
+      [
+        23792983,
+        0.808695652173913
+      ]
+    ],
+    "1x8x8-f16-negative-all-full-g96-1024x1x1-empty-pad": [
+      [
+        23792957,
+        1.0
+      ],
+      [
+        23792958,
+        0.8083433154523202
+      ],
+      [
+        23792981,
+        0.8100112870580661
+      ],
+      [
+        23792983,
+        0.9535357068822554
+      ]
+    ],
+    "1x8x8-f16-negative-all-full-g96-256x1x1-empty-pad": [
+      [
+        23792943,
+        1.0254237288135593
+      ],
+      [
+        23792947,
+        0.8053097345132744
+      ],
+      [
+        23792957,
+        0.9833333333333333
+      ],
+      [
+        23792958,
+        0.8103550455255644
+      ],
+      [
+        23792981,
+        0.808695652173913
+      ],
+      [
+        23792983,
+        0.983250396085537
+      ]
+    ],
+    "1x8x8-f32-negative-all-full-g96-256x1x1-empty-pad": [
+      [
+        23792943,
+        0.7642276422764228
+      ],
+      [
+        23792947,
+        1.0
+      ],
+      [
+        23792957,
+        0.7602913072671866
+      ],
+      [
+        23792958,
+        0.7581149193548387
+      ],
+      [
+        23792981,
+        0.7603305785123967
+      ],
+      [
+        23792983,
+        0.7561608672646644
+      ]
+    ],
+    "2x4x8-f32-negative-holes-full-g96-1024x1x1-full-dense": [
+      [
+        23792957,
+        1.014736519607843
+      ],
+      [
+        23792958,
+        0.6272189349112426
+      ],
+      [
+        23792981,
+        0.6730975765306122
+      ],
+      [
+        23792983,
+        0.7211329204618804
+      ]
+    ],
+    "4x4x8-f16-reverse-holes-full-g96-256x1x1-empty-pad": [
+      [
+        23792943,
+        0.573170731707317
+      ],
+      [
+        23792947,
+        0.579246217750848
+      ],
+      [
+        23792957,
+        0.4973544973544973
+      ],
+      [
+        23792958,
+        0.5000166217878395
+      ],
+      [
+        23792981,
+        0.49732620320855614
+      ],
+      [
+        23792983,
+        1.0161396611798408
+      ]
+    ],
+    "4x4x8-f32-reverse-holes-full-g96-1024x1x1-empty-pad": [
+      [
+        23792957,
+        1.0148824257425744
+      ],
+      [
+        23792958,
+        0.56
+      ],
+      [
+        23792981,
+        0.558073448104297
+      ],
+      [
+        23792983,
+        1.0199502487562189
+      ]
+    ]
+  },
+  "prior_replay": {
+    "matrices": 132,
+    "matrix_markers": {
+      "accumulator_init_forwarded": 132,
+      "cooperative_load_staging": 132,
+      "ordered_reduction_unroll": 110,
+      "register_tile_rows": 44,
+      "small_tile_staging": 44,
+      "small_tile_store": 22,
+      "terminal_store_distribution": 88,
+      "two_column_launch_guard": 22
+    },
+    "short_copies": {
+      "dynamic": 2,
+      "no_op": 10,
+      "static": 40
+    }
+  },
+  "timing": {
+    "active": {
+      "faster": 789,
+      "max_reduction_pct": 70.5439,
+      "median_reduction_pct": 44.0879,
+      "min_reduction_pct": -2.5424,
+      "nonwinning_rounds": 210,
+      "pairs": 800,
+      "rounds": 9524,
+      "tied": 4
+    },
+    "balanced": {
+      "faster": 81,
+      "max_reduction_pct": 64.3364,
+      "median_reduction_pct": 32.7393,
+      "min_reduction_pct": -1.995,
+      "nonwinning_rounds": 81,
+      "pairs": 84,
+      "rounds": 1344,
+      "tied": 1
+    },
+    "balanced/collision_fallback": {
+      "faster": 10,
+      "max_reduction_pct": 2.3748,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -3.6834,
+      "nonwinning_rounds": 583,
+      "pairs": 52,
+      "rounds": 832,
+      "tied": 23
+    },
+    "balanced/small_group_fallback": {
+      "faster": 8,
+      "max_reduction_pct": 0.7275,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -0.7712,
+      "nonwinning_rounds": 309,
+      "pairs": 28,
+      "rounds": 448,
+      "tied": 17
+    },
+    "balanced/static_fallback": {
+      "faster": 17,
+      "max_reduction_pct": 1.4075,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -0.813,
+      "nonwinning_rounds": 671,
+      "pairs": 64,
+      "rounds": 1024,
+      "tied": 34
+    },
+    "collision_fallback": {
+      "faster": 22,
+      "max_reduction_pct": 39.5936,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -60.09,
+      "nonwinning_rounds": 986,
+      "pairs": 132,
+      "rounds": 1392,
+      "tied": 75
+    },
+    "interleave": {
+      "faster": 32,
+      "max_reduction_pct": 64.7848,
+      "median_reduction_pct": 45.7731,
+      "min_reduction_pct": 20.7555,
+      "nonwinning_rounds": 0,
+      "pairs": 32,
+      "rounds": 224,
+      "tied": 0
+    },
+    "limits": {
+      "faster": 393,
+      "max_reduction_pct": 65.1014,
+      "median_reduction_pct": 43.6323,
+      "min_reduction_pct": -1.4882,
+      "nonwinning_rounds": 86,
+      "pairs": 396,
+      "rounds": 5940,
+      "tied": 1
+    },
+    "limits/static_fallback": {
+      "faster": 18,
+      "max_reduction_pct": 20.4018,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -0.7812,
+      "nonwinning_rounds": 1168,
+      "pairs": 108,
+      "rounds": 1620,
+      "tied": 71
+    },
+    "regular": {
+      "faster": 315,
+      "max_reduction_pct": 70.5439,
+      "median_reduction_pct": 45.4545,
+      "min_reduction_pct": -2.5424,
+      "nonwinning_rounds": 43,
+      "pairs": 320,
+      "rounds": 2240,
+      "tied": 2
+    },
+    "regular/alone": {
+      "faster": 30,
+      "max_reduction_pct": 46.1941,
+      "median_reduction_pct": 37.8455,
+      "min_reduction_pct": -2.5424,
+      "nonwinning_rounds": 16,
+      "pairs": 32,
+      "rounds": 224,
+      "tied": 0
+    },
+    "regular/collision_fallback": {
+      "faster": 12,
+      "max_reduction_pct": 39.5936,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -60.09,
+      "nonwinning_rounds": 403,
+      "pairs": 80,
+      "rounds": 560,
+      "tied": 52
+    },
+    "regular/f16": {
+      "faster": 156,
+      "max_reduction_pct": 70.5439,
+      "median_reduction_pct": 46.4368,
+      "min_reduction_pct": -2.5424,
+      "nonwinning_rounds": 28,
+      "pairs": 160,
+      "rounds": 1120,
+      "tied": 1
+    },
+    "regular/f32": {
+      "faster": 159,
+      "max_reduction_pct": 66.2402,
+      "median_reduction_pct": 44.032,
+      "min_reduction_pct": 0.0,
+      "nonwinning_rounds": 15,
+      "pairs": 160,
+      "rounds": 1120,
+      "tied": 1
+    },
+    "regular/full": {
+      "faster": 285,
+      "max_reduction_pct": 70.5439,
+      "median_reduction_pct": 46.2999,
+      "min_reduction_pct": -2.5424,
+      "nonwinning_rounds": 27,
+      "pairs": 288,
+      "rounds": 2016,
+      "tied": 2
+    },
+    "regular/small_group_fallback": {
+      "faster": 9,
+      "max_reduction_pct": 16.8446,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -17.7911,
+      "nonwinning_rounds": 441,
+      "pairs": 44,
+      "rounds": 660,
+      "tied": 25
+    },
+    "regular/static_fallback": {
+      "faster": 27,
+      "max_reduction_pct": 15.5548,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -7.2873,
+      "nonwinning_rounds": 600,
+      "pairs": 108,
+      "rounds": 852,
+      "tied": 62
+    },
+    "small_group_fallback": {
+      "faster": 17,
+      "max_reduction_pct": 16.8446,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -17.7911,
+      "nonwinning_rounds": 750,
+      "pairs": 72,
+      "rounds": 1108,
+      "tied": 42
+    },
+    "static_fallback": {
+      "faster": 62,
+      "max_reduction_pct": 20.4018,
+      "median_reduction_pct": 0.0,
+      "min_reduction_pct": -7.2873,
+      "nonwinning_rounds": 2439,
+      "pairs": 280,
+      "rounds": 3496,
+      "tied": 167
+    }
+  },
+  "totals": {
+    "aliases": 196,
+    "checked_elements": 1166413448,
+    "configurations": 1536,
+    "parallel_aliases": 116,
+    "timed_events": 5269312
+  }
+}

@@ -51,6 +51,7 @@ class SYCLOptions:
     terminal_store_distribution: bool = False
     small_tile_store: bool = False
     short_copy_distribution: bool = False
+    strided_copy_distribution: bool = False
     half_store_distribution: bool = False
     exact_half_widening: bool = False
 
@@ -175,6 +176,8 @@ class SYCLBackend(BaseBackend):
             sycl.passes.memir.half_store_distribution(pm)
         if opt.distribute_work and opt.short_copy_distribution:
             sycl.passes.memir.short_copy_distribution(pm)
+        if opt.distribute_work and opt.strided_copy_distribution:
+            sycl.passes.memir.strided_copy_distribution(pm)
         if opt.matmul_register_tiling and opt.matmul_register_tiling_2col:
             sycl.passes.memir.two_column_launch_guard(pm)
             if opt.reduction_unroll != 1:
