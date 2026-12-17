@@ -43,6 +43,7 @@ class SYCLOptions:
     matmul_register_tiling: bool = False
     matmul_register_tiling_2col: bool = False
     matmul_microtile: bool = False
+    matmul_thin_tile: bool = False
     reduction_unroll: int = 1
     accumulator_init_forwarding: bool = False
     distribute_work: bool = True
@@ -161,6 +162,8 @@ class SYCLBackend(BaseBackend):
             sycl.passes.memir.small_tile_staging(pm)
         if opt.matmul_register_tiling and opt.matmul_microtile:
             sycl.passes.memir.matmul_microtile(pm)
+        if opt.distribute_work and opt.matmul_thin_tile:
+            sycl.passes.memir.matmul_thin_tile(pm)
         if opt.reduction_unroll != 1:
             sycl.passes.memir.ordered_reduction_unroll(pm, opt.reduction_unroll)
             passes.common.add_cse(pm)

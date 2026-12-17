@@ -127,6 +127,16 @@ optimization is dedicated scalar/vector register tiling.
   40 static matches, and 132 matrix pairs kept identical MEMIR and SYCL.
   The [report](sycl-validation/stride-copy/README.md) records the 97,740
   host checks, timing outliers and order-balanced repeats.
+- The opt-in `sycl-matmul-thin-tile` pass forms 2×2 register tiles from
+  distributed scalar f16 dots with f32 accumulators outside the column
+  tiler's domain. It checks whole waves and equal work per lane at launch
+  and skips functions with potential local buffer reuse. All 410 active
+  dfcs pairs improved (24.92% median duration reduction). The 246 launch
+  fallbacks and 216 static misses each had zero median change. Existing
+  optimizations retained positive marginal gains in 86 joint comparisons,
+  though ordered unrolling gained less. The [report](
+  sycl-validation/thin-tile/README.md) covers two 44-layout sweeps, the
+  rejected schedules, 3,681 checks and reproducible device evidence.
 
 ## Next Work
 

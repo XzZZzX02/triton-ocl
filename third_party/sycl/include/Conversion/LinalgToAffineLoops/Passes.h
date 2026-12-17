@@ -17,6 +17,7 @@ namespace triton::sycl {
 
 std::unique_ptr<OperationPass<ModuleOp>> createLinalgToAffineLoopsPass();
 std::unique_ptr<OperationPass<ModuleOp>> createLocalMemoryReusePass();
+bool mayReuseLocalMemory(func::FuncOp function);
 std::unique_ptr<OperationPass<ModuleOp>> createFPContractGuardPass();
 std::unique_ptr<OperationPass<ModuleOp>> createExactHalfWideningPass();
 std::unique_ptr<OperationPass<ModuleOp>> createElementwiseFusionPass();
@@ -25,6 +26,7 @@ std::unique_ptr<OperationPass<ModuleOp>> createRegisterAccumulatorPass();
 std::unique_ptr<OperationPass<ModuleOp>>
 createMatmulRegisterTilingPass(bool twoColumnFallback = false);
 std::unique_ptr<OperationPass<ModuleOp>> createMatmulMicrotilePass();
+std::unique_ptr<OperationPass<ModuleOp>> createMatmulThinTilePass();
 std::unique_ptr<OperationPass<ModuleOp>> createTwoColumnLaunchGuardPass();
 std::unique_ptr<OperationPass<ModuleOp>> createOrderedReductionUnrollPass(unsigned factor);
 std::unique_ptr<OperationPass<ModuleOp>> createAccumulatorInitForwardingPass();

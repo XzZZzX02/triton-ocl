@@ -88,6 +88,9 @@ void init_triton_sycl_passes_memir(py::module &&m) {
   m.def("matmul_microtile", [](mlir::PassManager &pm) {
     pm.addPass(mlir::triton::sycl::createMatmulMicrotilePass());
   });
+  m.def("matmul_thin_tile", [](mlir::PassManager &pm) {
+    pm.addPass(mlir::triton::sycl::createMatmulThinTilePass());
+  });
   m.def("register_accumulator", [](mlir::PassManager &pm) {
     pm.addPass(mlir::triton::sycl::createRegisterAccumulatorPass());
   });

@@ -1,10 +1,12 @@
 #include "mlir/Dialect/Affine/IR/AffineOps.h"
 #include "mlir/Dialect/Arith/IR/Arith.h"
 #include "mlir/Dialect/Func/IR/FuncOps.h"
+#include "mlir/Dialect/GPU/IR/GPUDialect.h"
 #include "mlir/Dialect/MemRef/IR/MemRef.h"
 #include "mlir/Dialect/SCF/IR/SCF.h"
 #include "mlir/IR/BuiltinOps.h"
 #include "mlir/IR/IRMapping.h"
+#include "mlir/IR/SymbolTable.h"
 #include "sycl/include/Conversion/LinalgToAffineLoops/Passes.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallPtrSet.h"
@@ -77,10 +79,43 @@ static bool plainAccess(Operation *operation) {
   });
 }
 
-// Recognize the entire four-column microtile, not just a tile marker. Its
-// reads are from owned identity-layout scratch and its four writes cover
-// disjoint output cells. The two-dimensional tile preserves that coverage.
+// Each wave must be full, and every work-item must own the same number
+// of tiles. Otherwise use the exact scalar nest, including its unroll.
+static void guardThinTile(affine::AffineForOp root, int64_t points) {
+  OpBuilder b(root);
+  auto loc = root.getLoc();
+  auto scalar = cast<affine::AffineForOp>(b.clone(*root.getOperation()));
+  Value x = b.create<gpu::BlockDimOp>(loc, gpu::Dimension::x);
+  Value y = b.create<gpu::BlockDimOp>(loc, gpu::Dimension::y);
+  Value z = b.create<gpu::BlockDimOp>(loc, gpu::Dimension::z);
+  Value xy = b.create<arith::MulIOp>(loc, x, y);
+  Value size = b.create<arith::MulIOp>(loc, xy, z);
+  Value zero = b.create<arith::ConstantIndexOp>(loc, 0);
+  Value wave = b.create<arith::ConstantIndexOp>(loc, 64);
+  Value count = b.create<arith::ConstantIndexOp>(loc, points);
+  auto divides = [&](Value lhs, Value rhs) -> Value {
+    Value rem = b.create<arith::RemUIOp>(loc, lhs, rhs);
+    return b.create<arith::CmpIOp>(loc, arith::CmpIPredicate::eq, rem, zero);
+  };
+  Value whole = divides(size, wave);
+  Value even = divides(count, size);
+  Value both = b.create<arith::AndIOp>(loc, whole, even);
+  auto guard = b.create<scf::IfOp>(loc, TypeRange{}, both, true);
+  guard->setAttr("sycl.thin_tile_launch_guard", b.getI64IntegerAttr(points));
+  auto move = [&](affine::AffineForOp loop, Block &block) {
+    if (block.empty())
+      OpBuilder::atBlockEnd(&block).create<scf::YieldOp>(loc);
+    loop->moveBefore(block.getTerminator());
+  };
+  move(root, guard.getThenRegion().front());
+  move(scalar, guard.getElseRegion().front());
+}
+
+// Both input schedules must prove every recurrence, load and store before
+// changing ownership. The new tile always covers four distinct output cells.
+template <unsigned Width>
 static bool retile(affine::AffineForOp columns) {
+  static_assert(Width == 1 || Width == 4);
   auto rows = dyn_cast<affine::AffineForOp>(columns->getParentOp());
   if (!normalized(columns) || !normalized(rows) ||
       columns->hasAttr("sycl.distribute") ||
@@ -107,10 +142,19 @@ static bool retile(affine::AffineForOp columns) {
   const int64_t nc = columns.getConstantUpperBound();
   const int64_t max = std::numeric_limits<int64_t>::max();
   const int64_t batches = batch ? root.getConstantUpperBound() : 1;
-  if (m < 8 || m % 2 || nc < 4 || nc > max / 4 || batches > max / m ||
-      batches * m > max / nc || batches * m * nc < 64)
+  if (m % 2 || nc > max / Width || batches > max / m ||
+      batches * m > max / nc)
     return false;
-  const int64_t n = 4 * nc;
+  const int64_t n = Width * nc;
+  if constexpr (Width == 1) {
+    // Outside the old column tiler's domain, form a tile directly from
+    // scalar recurrences. Keep a full wave after grouping four outputs.
+    if (columns->hasAttr("sycl.register_tile") || (m >= 8 && n >= 16) ||
+        n % 2 || (batches * m * n) % (4 * 64))
+      return false;
+  } else if (m < 8 || nc < 4 || batches * m * nc < 64) {
+    return false;
+  }
 
   scf::ForOp reduction;
   SmallVector<memref::StoreOp, 4> stores;
@@ -128,7 +172,7 @@ static bool retile(affine::AffineForOp columns) {
       return false;
     }
   }
-  if (!reduction || reduction.getNumResults() != 4 || stores.size() != 4 ||
+  if (!reduction || reduction.getNumResults() != Width || stores.size() != Width ||
       !reduction->hasAttr("sycl.thread_private") ||
       !reduction->hasAttr("sycl.register_accumulator") ||
       reduction->hasAttr("sycl.ordered_reduction_unroll") ||
@@ -136,14 +180,15 @@ static bool retile(affine::AffineForOp columns) {
       constantIndex(reduction.getStep()) != 1)
     return false;
   auto extent = constantIndex(reduction.getUpperBound());
-  if (!extent || *extent < 16)
+  // A new tile below 32 steps would suppress ordered unrolling.
+  if (!extent || *extent < (Width == 1 ? 32 : 16))
     return false;
 
   auto yield = cast<scf::YieldOp>(reduction.getBody()->getTerminator());
   auto row = rows.getInductionVar();
   auto column = columns.getInductionVar();
   auto k = reduction.getInductionVar();
-  std::array<Lane, 4> lanes;
+  std::array<Lane, Width> lanes;
   llvm::SmallPtrSet<Operation *, 24> body;
   llvm::SmallPtrSet<Operation *, 4> usedInitialLoads;
   auto constant =
@@ -151,7 +196,7 @@ static bool retile(affine::AffineForOp columns) {
   if (constant && !columns.isDefinedOutsideOfLoop(constant.getResult()))
     return false;
   for (unsigned i = 0; i < lanes.size(); ++i) {
-    auto &lane = lanes[i];
+    Lane &lane = lanes[i];
     auto result = reduction.getResult(i);
     if (!result.hasOneUse() || !result.getType().isF32())
       return false;
@@ -223,15 +268,43 @@ static bool retile(affine::AffineForOp columns) {
       !ownedBuffer(b, root, batch, batches, *extent, n) ||
       !ownedBuffer(c, root, batch, batches, m, n))
     return false;
+  if constexpr (Width == 1) {
+    for (Value buffer : {a, b, c})
+      if (buffer.getDefiningOp()->hasAttr("sycl.thread_private"))
+        return false;
+    auto func = cast<func::FuncOp>(root->getParentOp());
+    auto module = func->getParentOfType<ModuleOp>();
+    // Preserve the measured LDS reuse benefit across disjoint phases,
+    // independently of whether the storage pass was requested.
+    if (!module || func.isPrivate() || func.getFunctionType().getNumResults() ||
+        !SymbolTable::symbolKnownUseEmpty(func, module) ||
+        mlir::triton::sycl::mayReuseLocalMemory(func))
+      return false;
+    // The host wrapper dispatches the entire entry using one predicate.
+    int64_t points = batches * m * n / 4;
+    bool conflict = false;
+    func.walk([&](Operation *op) {
+      if (auto prior = op->getAttrOfType<IntegerAttr>("sycl.thin_tile_launch_guard"))
+        conflict |= prior.getInt() != points;
+      conflict |= op->hasAttr("sycl.two_column_candidate") ||
+                  op->hasAttr("sycl.two_column_launch_guard") ||
+                  op->hasAttr("sycl.short_copy_min_group");
+    });
+    if (conflict)
+      return false;
+    guardThinTile(root, points);
+  }
 
-  // Four independent accumulators and the same number of distributed points.
-  // Each K step now loads and widens two elements from each operand, instead
-  // of one from A and four from B. The contiguous dimension still varies
-  // fastest.
+  // Per four updates, load and widen two values per operand instead of
+  // eight scalar inputs or five column-tiled inputs. Columns vary fastest.
   OpBuilder builder(columns);
   auto loc = columns.getLoc();
   auto tiled = builder.create<affine::AffineForOp>(loc, 0, n / 2);
   tiled->setDiscardableAttrs(columns->getDiscardableAttrDictionary());
+  if constexpr (Width == 1) {
+    tiled->setAttr("sycl.register_tile", builder.getI64IntegerAttr(4));
+    tiled->setAttr("sycl.thin_tile", builder.getUnitAttr());
+  }
   tiled->setAttr("sycl.register_tile_rows", builder.getI64IntegerAttr(2));
   rows.setConstantUpperBound(m / 2);
   builder.setInsertionPointToStart(tiled.getBody());
@@ -317,7 +390,30 @@ struct MatmulMicrotilePass
         candidates.push_back(loop);
     });
     for (auto loop : candidates)
-      retile(loop);
+      retile<4>(loop);
+  }
+};
+
+struct MatmulThinTilePass
+    : PassWrapper<MatmulThinTilePass, OperationPass<ModuleOp>> {
+  MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(MatmulThinTilePass)
+  StringRef getArgument() const final { return "sycl-matmul-thin-tile"; }
+  StringRef getDescription() const final {
+    return "Tile narrow distributed scalar contractions in two dimensions";
+  }
+  void getDependentDialects(DialectRegistry &registry) const override {
+    registry.insert<affine::AffineDialect, arith::ArithDialect, gpu::GPUDialect,
+                    memref::MemRefDialect, scf::SCFDialect>();
+  }
+  void runOnOperation() override {
+    SmallVector<affine::AffineForOp> candidates;
+    getOperation().walk([&](scf::ForOp loop) {
+      if (loop.getNumResults() == 1 && loop->hasAttr("sycl.register_accumulator"))
+        if (auto columns = dyn_cast<affine::AffineForOp>(loop->getParentOp()))
+          candidates.push_back(columns);
+    });
+    for (auto loop : candidates)
+      retile<1>(loop);
   }
 };
 } // namespace
@@ -325,4 +421,9 @@ struct MatmulMicrotilePass
 std::unique_ptr<OperationPass<ModuleOp>>
 mlir::triton::sycl::createMatmulMicrotilePass() {
   return std::make_unique<MatmulMicrotilePass>();
+}
+
+std::unique_ptr<OperationPass<ModuleOp>>
+mlir::triton::sycl::createMatmulThinTilePass() {
+  return std::make_unique<MatmulThinTilePass>();
 }

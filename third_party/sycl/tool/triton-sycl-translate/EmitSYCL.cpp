@@ -257,6 +257,8 @@ void ModuleEmitter::emitScfIf(scf::IfOp op) {
 
   if (twoColumnLaunchLimit && op->hasAttr("sycl.two_column_launch_guard"))
     indent() << "if constexpr (triton_sycl_two_column";
+  else if (thinTilePoints && op->hasAttr("sycl.thin_tile_launch_guard"))
+    indent() << "if constexpr (triton_sycl_thin_tile";
   else {
     indent() << "if (";
     emitValue(op.getCondition());
@@ -1575,18 +1577,7 @@ void ModuleEmitter::planLocalBuffers(func::FuncOp func) {
 // Code generation consumes the launch condition proved and recorded by the
 // pipeline. It must not turn an arbitrary tagged device predicate into a host
 // decision. In particular, every local dimension occurs exactly once.
-static std::optional<uint64_t> launchGuardLimit(scf::IfOp guard) {
-  auto limit =
-      guard->getAttrOfType<IntegerAttr>("sycl.two_column_launch_guard");
-  auto compare = guard.getCondition().getDefiningOp<arith::CmpIOp>();
-  if (!limit || limit.getInt() <= 0 || !compare ||
-      compare.getPredicate() != arith::CmpIPredicate::eq ||
-      guard.getNumResults() || !guard.getThenRegion().hasOneBlock() ||
-      !guard.getElseRegion().hasOneBlock())
-    return std::nullopt;
-  auto constant = compare.getRhs().getDefiningOp<arith::ConstantIndexOp>();
-  if (!constant || constant.value() != limit.getInt())
-    return std::nullopt;
+static bool isLocalSize(Value size) {
   SmallVector<gpu::Dimension> dimensions;
   std::function<bool(Value)> product = [&](Value value) {
     if (auto dim = value.getDefiningOp<gpu::BlockDimOp>()) {
@@ -1598,12 +1589,50 @@ static std::optional<uint64_t> launchGuardLimit(scf::IfOp guard) {
     auto mul = value.getDefiningOp<arith::MulIOp>();
     return mul && product(mul.getLhs()) && product(mul.getRhs());
   };
-  if (!product(compare.getLhs()) || dimensions.size() != 3 ||
-      !llvm::is_contained(dimensions, gpu::Dimension::x) ||
-      !llvm::is_contained(dimensions, gpu::Dimension::y) ||
-      !llvm::is_contained(dimensions, gpu::Dimension::z))
+  return product(size) && dimensions.size() == 3 &&
+         llvm::is_contained(dimensions, gpu::Dimension::x) &&
+         llvm::is_contained(dimensions, gpu::Dimension::y) &&
+         llvm::is_contained(dimensions, gpu::Dimension::z);
+}
+
+static std::optional<uint64_t> launchGuardLimit(scf::IfOp guard) {
+  auto limit =
+      guard->getAttrOfType<IntegerAttr>("sycl.two_column_launch_guard");
+  auto compare = guard.getCondition().getDefiningOp<arith::CmpIOp>();
+  if (!limit || limit.getInt() <= 0 || !compare ||
+      compare.getPredicate() != arith::CmpIPredicate::eq ||
+      guard.getNumResults() || !guard.getThenRegion().hasOneBlock() ||
+      !guard.getElseRegion().hasOneBlock())
+    return std::nullopt;
+  auto constant = compare.getRhs().getDefiningOp<arith::ConstantIndexOp>();
+  if (!constant || constant.value() != limit.getInt() ||
+      !isLocalSize(compare.getLhs()))
     return std::nullopt;
   return static_cast<uint64_t>(limit.getInt());
+}
+
+// Check the SSA predicate before replacing it by the host dispatch. The
+// two modulo tests must refer to the same validated local-size product.
+static std::optional<uint64_t> thinTileGuard(scf::IfOp guard) {
+  auto points = guard->getAttrOfType<IntegerAttr>("sycl.thin_tile_launch_guard");
+  auto both = guard.getCondition().getDefiningOp<arith::AndIOp>();
+  if (!points || points.getInt() <= 0 || !both || guard.getNumResults() ||
+      !guard.getThenRegion().hasOneBlock() || !guard.getElseRegion().hasOneBlock())
+    return std::nullopt;
+  auto remainder = [](Value condition) -> arith::RemUIOp {
+    auto cmp = condition.getDefiningOp<arith::CmpIOp>();
+    if (!cmp || cmp.getPredicate() != arith::CmpIPredicate::eq ||
+        getConstantIntValue(cmp.getRhs()) != 0)
+      return {};
+    return cmp.getLhs().getDefiningOp<arith::RemUIOp>();
+  };
+  auto whole = remainder(both.getLhs());
+  auto even = remainder(both.getRhs());
+  if (!whole || !even || whole.getLhs() != even.getRhs() ||
+      !isLocalSize(whole.getLhs()) || getConstantIntValue(whole.getRhs()) != 64 ||
+      getConstantIntValue(even.getLhs()) != points.getInt())
+    return std::nullopt;
+  return points.getInt();
 }
 
 void ModuleEmitter::emitFunction(func::FuncOp func) {
@@ -1612,14 +1641,26 @@ void ModuleEmitter::emitFunction(func::FuncOp func) {
     return;
   }
   twoColumnLaunchLimit = 0;
+  thinTilePoints = 0;
   shortCopyMinGroup = 0;
   if (state.target == EmitTarget::SYCL) {
     bool invalid = false;
     func.walk([&](scf::IfOp guard) {
+      if (guard->hasAttr("sycl.thin_tile_launch_guard")) {
+        auto points = thinTileGuard(guard);
+        if (!points || twoColumnLaunchLimit || guard->hasAttr("sycl.two_column_launch_guard") ||
+            (thinTilePoints && thinTilePoints != *points)) {
+          emitError(guard, "needs a consistent thin tile launch guard");
+          invalid = true;
+          return;
+        }
+        thinTilePoints = *points;
+        return;
+      }
       if (!guard->hasAttr("sycl.two_column_launch_guard"))
         return;
       auto limit = launchGuardLimit(guard);
-      if (!limit ||
+      if (!limit || thinTilePoints ||
           (twoColumnLaunchLimit && twoColumnLaunchLimit != *limit)) {
         emitError(guard, "needs a consistent local-size launch guard");
         invalid = true;
@@ -1641,13 +1682,13 @@ void ModuleEmitter::emitFunction(func::FuncOp func) {
     });
     if (phases || func->hasAttr("sycl.short_copy_min_group")) {
       if (invalid || !minimum || minimum.getInt() <= 0 || phases != 2 ||
-          twoColumnLaunchLimit) {
+          twoColumnLaunchLimit || thinTilePoints) {
         emitError(func, "needs exactly one guarded short-copy pair");
         return;
       }
       shortCopyMinGroup = minimum.getInt();
     }
-    if (twoColumnLaunchLimit || shortCopyMinGroup) {
+    if (twoColumnLaunchLimit || thinTilePoints || shortCopyMinGroup) {
       auto module = func->getParentOfType<ModuleOp>();
       module.walk([&](func::CallOp call) {
         if (call.getCallee() == func.getName()) {
@@ -1675,6 +1716,8 @@ void ModuleEmitter::emitFunction(func::FuncOp func) {
   // Emit function signature.
   if (twoColumnLaunchLimit)
     os << "template <bool triton_sycl_two_column>\n";
+  if (thinTilePoints)
+    os << "template <bool triton_sycl_thin_tile>\n";
   if (shortCopyMinGroup)
     os << "template <bool triton_sycl_short_copy>\n";
   if (state.target == EmitTarget::SYCL)
@@ -1867,7 +1910,7 @@ void ModuleEmitter::emitHostWrapper(func::FuncOp func) {
     auto emitSubmission = [&](std::optional<bool> specialization) {
       if (profile) {
         indent();
-        if (!twoColumnLaunchLimit && !shortCopyMinGroup) os << "sycl::event ";
+        if (!twoColumnLaunchLimit && !thinTilePoints && !shortCopyMinGroup) os << "sycl::event ";
         os << "kernel_event = q->submit([&](sycl::handler &h) {\n";
       } else
         indent() << "q->submit([&](sycl::handler &h) {\n";
@@ -1915,7 +1958,7 @@ void ModuleEmitter::emitHostWrapper(func::FuncOp func) {
       reduceIndent();
       indent() << "});\n";
     };
-    if (twoColumnLaunchLimit || shortCopyMinGroup) {
+    if (twoColumnLaunchLimit || thinTilePoints || shortCopyMinGroup) {
       if (layout) {
         // Work in the smallest address ring. Unsigned negation handles
         // INT_MIN and the pre-multiply check bounds every intermediate.
@@ -1967,10 +2010,16 @@ void ModuleEmitter::emitHostWrapper(func::FuncOp func) {
       // Distinct kernels keep the two schedules' register allocation and
       // instruction scheduling independent. Dispatch precedes the event.
       if (profile) indent() << "sycl::event kernel_event;\n";
-      indent() << "if (blockX * blockY * blockZ ";
-      if (shortCopyMinGroup) os << ">= " << shortCopyMinGroup;
-      else os << "== " << twoColumnLaunchLimit;
-      os << (layout ? "ULL && disjoint_strides()) {\n" : "ULL) {\n");
+      if (thinTilePoints) {
+        indent() << "const uint64_t group_size = blockX * blockY * blockZ;\n";
+        indent() << "if (group_size % 64ULL == 0 && " << thinTilePoints
+                 << "ULL % group_size == 0) {\n";
+      } else {
+        indent() << "if (blockX * blockY * blockZ ";
+        if (shortCopyMinGroup) os << ">= " << shortCopyMinGroup;
+        else os << "== " << twoColumnLaunchLimit;
+        os << (layout ? "ULL && disjoint_strides()) {\n" : "ULL) {\n");
+      }
       addIndent();
       emitSubmission(true);
       reduceIndent();
